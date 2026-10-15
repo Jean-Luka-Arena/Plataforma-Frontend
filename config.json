@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "tribu": "A",
+  "frontendUrl": "https://tribu-a.example.com",
+  "backends": [
+    {
+      "id": "squad-3",
+      "squad": 3,
+      "module": "Módulo del Squad 3",
+      "baseUrl": "https://squad-3.example.com",
+      "healthPath": "/api/health",
+      "docsPath": "/docs",
+      "openapiPath": "/v3/api-docs"
+    },
+    {
+      "id": "squad-5",
+      "squad": 5,
+      "module": "Módulo del Squad 5",
+      "baseUrl": "https://squad-5.example.com",
+      "healthPath": "/api/health",
+      "docsPath": "/docs",
+      "openapiPath": "/v3/api-docs"
+    }
+  ]
+}

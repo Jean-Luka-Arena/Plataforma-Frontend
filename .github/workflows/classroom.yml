@@ -1,0 +1,53 @@
+name: GitHub Classroom Workflow
+
+on:
+  push:
+    branches:
+      - main
+      - integracion-02
+  pull_request:
+    branches:
+      - main
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+  workflow_dispatch:
+
+concurrency:
+  group: classroom-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install Playwright and browser
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Repository preflight
+        env:
+          TRIBU_PREFLIGHT_TARGET: ${{ github.event_name == 'pull_request' && github.head_ref == 'integracion-01' && !contains(github.event.pull_request.labels.*.name, 'integracion-01') && 'presentacion-inicial' || github.head_ref || github.ref_name }}
+        run: bash .github/classroom/run_preflight.sh
+
+      - name: Upload Playwright evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-evidence-${{ github.sha }}
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 90

@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "tribu": "F",
+  "frontendUrl": "https://tribu-f.example.com",
+  "backends": [
+    {
+      "id": "squad-2",
+      "squad": 2,
+      "module": "Módulo del Squad 2",
+      "baseUrl": "https://squad-2.example.com",
+      "healthPath": "/api/health",
+      "docsPath": "/docs",
+      "openapiPath": "/v3/api-docs"
+    }
+  ]
+}

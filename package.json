@@ -1,0 +1,11 @@
+{
+  "name": "tpg-tribu-frontend",
+  "private": true,
+  "scripts": {
+    "test:e2e:estructura": "playwright test --grep @estructura",
+    "test:e2e:mvp": "playwright test --grep @mvp"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.56.1"
+  }
+}
