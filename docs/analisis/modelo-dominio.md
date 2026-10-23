@@ -10,8 +10,8 @@ Este es el modelo canónico de la solución; los modelos de Squad detallan cada 
 
 | Squad     | Repositorio | Commit o PR revisado | Fecha | Decisiones o diferencias resueltas |
 |-----------| --- | --- | --- | --- |
-| [Squad 7] | `[URL del repo]` | `[SHA / PR]` | 2026-10-23 | Unificación de `Proyecto` e implementación; atributos derivados de horas y costos (`/horasAcumuladas`, `/costoAcumulado`). |
-| [Squad 9] | `[URL del repo]` | `[SHA / PR]` | 2026-10-23 | Eliminación de la clase contenedora `PortalIdeas`; consolidación de `Cliente` y `Producto` como entidades puente entre módulos. |
+| [Squad 9] | `[URL del repo]` | `[SHA / PR]` | 2026-10-23 | Unificación de `Proyecto` e implementación; atributos derivados de horas y costos (`/horasAcumuladas`, `/costoAcumulado`). |
+| [Squad 7] | `[URL del repo]` | `[SHA / PR]` | 2026-10-23 | Eliminación de la clase contenedora `PortalIdeas`; consolidación de `Cliente` y `Producto` como entidades puente entre módulos. |
 
 ## Alcance y conceptos
 
@@ -122,6 +122,42 @@ Cliente "1" -- "0..*" Idea : propone >
 Idea "0..*" -- "1" Producto : aplica >
 Tarea "0..*" -- "1" Empleado : asignada a >
 Tarea "0..*" -- "1" Proyecto : pertenece >
+@enduml
 ```
 
-@enduml
+## Instancias y trazabilidad
+A continuación se presentan instancias concretas para validar las relaciones y cardinalidades del modelo a través del recorrido del MVP:
+
+- 1. **Circuito de Catálogo y Clientes**:
+
+- **Clientes:** CLI-01 (razonSocial: "Banco Sur", origenCaptacion: "Evento FinTech") y CLI-02 (razonSocial: "Retail Norte", origenCaptacion: "Referido").
+
+- **Producto y Versiones:** Producto PRD-01 (nombre: "PSA Core ERP", estado: "Activo") tiene las versiones v1.0 (estado: "Deprecada", fechaRelease: 2025-03-10) y v2.0 (estado: "Vigente", fechaRelease: 2026-11-01).
+
+- **Instalaciones:** CLI-01 y CLI-02 tienen instalada la versión v2.0 de PRD-01 (comprueba relación muchos a muchos Cliente 0..* -- 0..* Version).
+
+- 2. Circuito de Proyectos, Implementaciones y Horas (HU-04 a HU-09, HU-23, HU-24):
+
+- **Proyecto:** PRY-101 (nombre: "Implementación ERP Banco Sur", estado: "En Curso") solicitado por CLI-01 (1 Cliente -- 0..* Proyecto) e implementando PRD-01 (0..* Proyecto -- 1 Producto).
+
+- **Asignación y Tareas:** El empleado EMP-50 (nombre: "Ana Gómez", costoHora: 25) está asignado a PRY-101. Dentro de PRY-101 se crea la tarea TAR-01 (nombre: "Migración de datos", tiempoEstimado: 40h, tiempoReal: 45h, estado: "Finalizada") asignada a EMP-50.
+
+- **Imputación y Costos:**  EMP-50 registra dos instancias de ImputacionHoras en PRY-101 (una de 8h el 2026-10-01 y otra de 6h el 2026-10-02). El proyecto PRY-101 refleja /horasAcumuladas = 14h y /costoAcumulado = 350 (14h * 25).
+
+- 3. Circuito de Portal de Ideas:
+
+- Publicación y Voto: CLI-01 propone la idea IDEA-09 (descripcion: "Exportación contable automática", cuatrimestre: "2026-Q3", estado: "Evaluada", respuestaFormal: "Aprobada para Q1 2027") que aplica a PRD-01.
+
+- Comunidad: CLI-02 vota a favor de IDEA-09 (0..* Cliente -- 0..* Idea), actualizando su atributo derivado /votos y permitiendo su inclusión en el informe cuatrimestral de ideas evaluadas.
+
+- Referencias de trazabilidad: Las decisiones de este modelo se vinculan con docs/vision/vision-tribu.md, docs/integracion/recorrido-mvp.md y los contratos definidos en docs/arquitectura/api-integracion.md.
+
+## Decisiones y pendientes
+
+- Exclusión de PortalIdeas como clase de dominio (Resuelto): Se decidió no incluir la clase contenedora PortalIdeas en el modelo conceptual ya que representa el canal/interfaz de software y no una entidad de negocio con estado propio; la responsabilidad recae directamente sobre Idea y sus relaciones con Cliente y Producto.
+
+- Resolución del Informe Cuatrimestral (Resuelto): Para cubrir las HU-20, HU-21 y HU-25 sin sobre-complejizar el modelo con entidades de reporte, se incorporaron los atributos cuatrimestre, estado y respuestaFormal [0..1] directamente sobre la entidad Idea.
+
+- Exclusiones por alcance (Resuelto): Se omitieron las entidades de Gestión de Incidentes (HU-01 a HU-03) y Rentabilidad por Producto (HU-22) por encontrarse fuera del alcance acordado.
+
+- Pendiente de validación: Confirmar si la tarifa para calcular /costoAcumulado en Proyecto depende exclusivamente de Empleado.costoHora o si varía según el atributo ImputacionHoras.tipoHora (por ejemplo, horas extra vs. horas normales).
