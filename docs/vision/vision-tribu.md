@@ -14,7 +14,7 @@ PSA gestiona hoy sus pilares operativos con canales e informes informales y con 
 
 La oportunidad es resolver estos problemas en un único producto, que además permite aplicar la estrategia *Eat Your Own Dog Food*: validar la plataforma dentro de PSA y luego comercializarla. Por eso el modelo de producto no asume a PSA como única empresa dueña de los productos.
 
-Participan dos módulos, cada uno a cargo de un squad. **Gestión Operativa de Proyectos e Implementaciones** aporta proyectos, horas e implementaciones. **Productos** aporta el catálogo de productos y versiones, los clientes por versión y el portal de ideas. Ambos comparten la visión del producto, el frontend y los datos de referencia de productos y clientes.
+Participan dos módulos, cada uno a cargo de un squad. **Gestión Operativa de Proyectos e Implementaciones (Squad 7)** aporta proyectos, horas e implementaciones. **Productos (Squad 9)** aporta el catálogo de productos y versiones, los clientes por versión y el portal de ideas. Ambos comparten la visión del producto, el frontend y los datos de referencia de productos y clientes.
 
 ## Resumen ejecutivo
 
@@ -72,13 +72,11 @@ Los dos backends forman parte del mismo producto porque comparten el dominio: un
 
 El frontend compartido de este repositorio es la única interfaz del producto. Ambos Squads colaboran sobre él y conservan sus backends en sus repositorios.
 
-## Dudas abiertas
+## Dudas y definiciones resueltas
 
-- Revisar si el MVP necesita integrarse con algún sistema externo adicional, además de los sistemas de facturación e ingresos y egresos ya identificados.
-- Confirmar qué squad es dueño del catálogo, los clientes y el portal de ideas, porque la visión del módulo de Gestión Operativa también los contemplaba en su alcance.
-- Definir si el soporte multiempresa de productos debe resolverse ya en el MVP.
-- Confirmar quién asocia clientes a versiones (Product Manager o Ventas) y si los clientes se registran dentro del propio módulo.
-- Confirmar si cualquier cliente puede publicar y votar ideas sin validación previa, y definir qué es un cuatrimestre y cómo se desempata entre ideas con los mismos votos.
-- Definir a quién y por qué canal se presenta el informe cuatrimestral de ideas.
-- Definir si el tiempo real de una tarea de implementación sale de las horas imputadas.
-- Definir los números de squad y las URLs públicas de cada backend.
+- **Límites de módulo (Resuelto):** Squad 9 es dueño del Catálogo de productos, versiones y Portal de ideas. Squad 7 es dueño del Control de proyectos, imputación de horas e Implementaciones.
+- **Identidad de Squads (Resuelto):** La Tribu D está conformada por el Squad 7 y el Squad 9.
+- **Sistemas externos:** Revisar si el MVP necesita integrarse con algún sistema externo adicional, además de los sistemas de facturación e ingresos y egresos ya identificados.
+- **Soporte multiempresa:** Definir si el soporte multiempresa de productos debe resolverse en fases posteriores al MVP.
+- **Portal de ideas:** Confirmar si cualquier cliente puede publicar y votar ideas sin validación previa, y definir cómo se desempata entre ideas con los mismos votos.
+- **Tiempo real de tareas:** Definir si el tiempo real de una tarea de implementación sale de las horas imputadas.

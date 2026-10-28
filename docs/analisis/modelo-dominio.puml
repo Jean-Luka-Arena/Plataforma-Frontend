@@ -1,5 +1,5 @@
 @startuml
-' Modelo de dominio conceptual de Gestion Operativa de Servicios e Implementaciones
+' Modelo de dominio conceptual de la Tribu D (Plataforma PSA)
 hide circle
 class Cliente {
   codigo {id}
@@ -22,7 +22,7 @@ class Proyecto {
   /horasAcumuladas
   /costoAcumulado
   fechaInicio
-  fechaFin
+  fechaFin [0..1]
 }
 
 class ImputacionHoras {
@@ -30,11 +30,13 @@ class ImputacionHoras {
   cantidadHoras
   tipoHora
 }
+
 class Producto {
   codigo {id}
   nombre
   estado
 }
+
 class Version {
   numero {id}
   fechaRelease [0..1]
@@ -42,23 +44,23 @@ class Version {
 }
 
 class Idea {
-    codigo {id}
-    estado
-    descripcion
-    /votos
-    fechaPublicacion
-    cuatrimestre
-    respuestaFormal
+  codigo {id}
+  estado
+  descripcion
+  /votos
+  fechaPublicacion
+  cuatrimestre
+  respuestaFormal [0..1]
 }
 
 class Tarea {
-    codigo {id}
-    nombre
-    descripcion
-    estado
-    tiempoEstimado
-    tiempoReal
-    fechaInicio
+  codigo {id}
+  nombre
+  descripcion
+  estado
+  tiempoEstimado
+  tiempoReal [0..1]
+  fechaInicio
 }
 
 Proyecto "0..*" -- "1" Producto : implementa >
@@ -67,10 +69,10 @@ Empleado "1" -- "0..*" ImputacionHoras : registra >
 Proyecto "1" -- "0..*" ImputacionHoras : recibe >
 Producto "1" -- "0..*" Version : tiene >
 Cliente "0..*" -- "0..*" Version : tiene instalada >
-Cliente "1" -- "0..*" Proyecto: solicita >
-Cliente "0..*" -- "0..*" Idea: vota >
-Cliente "1" -- "0..*" Idea: propone >
-Idea "0..*" -- "1" Producto: aplica >
-Tarea "0..*" -- "1" Empleado: asignado <
-Tarea "0..*" -- "1" Proyecto: pertenece >
+Cliente "1" -- "0..*" Proyecto : solicita >
+Cliente "0..*" -- "0..*" Idea : vota >
+Cliente "1" -- "0..*" Idea : propone >
+Idea "0..*" -- "1" Producto : aplica >
+Tarea "0..*" -- "1" Empleado : asignada a >
+Tarea "0..*" -- "1" Proyecto : pertenece >
 @enduml

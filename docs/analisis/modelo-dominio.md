@@ -8,10 +8,10 @@ Este es el modelo canónico de la solución; los modelos de Squad detallan cada 
 
 ## Fuentes consolidadas
 
-| Squad     | Repositorio | Commit o PR revisado | Fecha | Decisiones o diferencias resueltas |
-|-----------| --- | --- | --- | --- |
-| [Squad 9] | `[URL del repo]` | `[SHA / PR]` | 2026-10-23 | Unificación de `Proyecto` e implementación; atributos derivados de horas y costos (`/horasAcumuladas`, `/costoAcumulado`). |
-| [Squad 7] | `[URL del repo]` | `[SHA / PR]` | 2026-10-23 | Eliminación de la clase contenedora `PortalIdeas`; consolidación de `Cliente` y `Producto` como entidades puente entre módulos. |
+| Squad   | Repositorio | Commit o PR revisado | Fecha | Decisiones o diferencias resueltas |
+|---------| --- | --- | --- | --- |
+| Squad 9 | `https://github.com/FIUBA-IS1/2026-2c-tpg-squad-9` | `iteracion-03 (PR #5 / a359414)` | 2026-10-23 | Unificación de `Proyecto` e implementación; atributos derivados de horas y costos (`/horasAcumuladas`, `/costoAcumulado`); entidades puente `Cliente` y `Producto`. |
+| Squad 7 | `https://github.com/FIUBA-IS1/2026-2c-tpg-squad-7` | `iteracion-03 (main)` | 2026-10-23 | Eliminación de la clase contenedora `PortalIdeas`; exclusión de entidades de incidentes/SLA del MVP; consolidación de `Cliente` y `Producto` como entidades puente entre módulos. |
 
 ## Alcance y conceptos
 
@@ -35,12 +35,12 @@ El modelo se articula alrededor de dos grandes ejes operativos conectados a trav
 
 | Concepto o relación | Módulo responsable | Squad | Contrato o decisión de integración |
 | --- | --- | --- | --- |
-| `Cliente` (entidad maestro y `origenCaptacion`) | Gestión de Clientes / CRM | `[Squad NN]` | Expone catálogo de clientes (`codigo`, `razonSocial`) consumido por Proyectos, Catálogo e Ideas. |
-| `Producto` y `Version` (`Producto 1 -- 0..* Version`) | Catálogo de Productos | `[Squad NN]` | Fuente única de productos y versiones vigentes; consumido por Implementaciones (`Proyecto -- Producto`) e Ideas (`Idea -- Producto`). |
-| `Cliente 0..* -- 0..* Version` (tiene instalada) | Catálogo de Productos | `[Squad NN]` | Asociación administrada por Product Manager (HU-14, HU-15) vinculando IDs de Cliente y Versión. |
-| `Proyecto`, `Tarea` e `ImputacionHoras` | Proyectos e Implementaciones | `[Squad NN]` | Gestiona asignaciones de `Empleado`, planificación de tareas (HU-08) y cálculo de `/horasAcumuladas` y `/costoAcumulado` (HU-04, HU-05). |
-| `Proyecto 0..* -- 1 Producto` (implementa) | Proyectos e Implementaciones | `[Squad NN]` | Referencia por `codigo` de Producto para emitir el reporte de implementaciones por producto (HU-09). |
-| `Idea` y votaciones (`Cliente -- Idea`) | Portal de Ideas | `[Squad NN]` | Registra autoría (`propone`), apoyos (`vota`) evitando votos duplicados del mismo cliente y gestiona el cierre cuatrimestral (HU-18 a HU-21, HU-25). |
+| `Cliente` (entidad maestro y `origenCaptacion`) | Gestión de Clientes / CRM | Squad 7 | Expone catálogo de clientes (`codigo`, `razonSocial`) consumido por Proyectos, Catálogo e Ideas. |
+| `Producto` y `Version` (`Producto 1 -- 0..* Version`) | Catálogo de Productos | Squad 9 | Fuente única de productos y versiones vigentes; consumido por Implementaciones (`Proyecto -- Producto`) e Ideas (`Idea -- Producto`). |
+| `Cliente 0..* -- 0..* Version` (tiene instalada) | Catálogo de Productos | Squad 9 | Asociación administrada por Product Manager (HU-14, HU-15) vinculando IDs de Cliente y Versión. |
+| `Proyecto`, `Tarea` e `ImputacionHoras` | Proyectos e Implementaciones | Squad 7 | Gestiona asignaciones de `Empleado`, planificación de tareas (HU-08) y cálculo de `/horasAcumuladas` y `/costoAcumulado` (HU-04, HU-05). |
+| `Proyecto 0..* -- 1 Producto` (implementa) | Proyectos e Implementaciones | Squad 7 | Referencia por `codigo` de Producto para emitir el reporte de implementaciones por producto (HU-09). |
+| `Idea` y votaciones (`Cliente -- Idea`) | Portal de Ideas | Squad 9 | Registra autoría (`propone`), apoyos (`vota`) evitando votos duplicados del mismo cliente y gestiona el cierre cuatrimestral (HU-18 a HU-21, HU-25). |
 
 ## Diagrama
 
@@ -48,7 +48,7 @@ El diagrama conceptual editable vive en `docs/analisis/modelo-dominio.puml`. Rep
 
 ```plantuml
 @startuml
-' Modelo de dominio conceptual de Gestion Operativa de Servicios e Implementaciones
+' Modelo de dominio conceptual de la Tribu D (Plataforma PSA)
 hide circle
 class Cliente {
   codigo {id}
@@ -79,11 +79,13 @@ class ImputacionHoras {
   cantidadHoras
   tipoHora
 }
+
 class Producto {
   codigo {id}
   nombre
   estado
 }
+
 class Version {
   numero {id}
   fechaRelease [0..1]
@@ -136,28 +138,28 @@ A continuación se presentan instancias concretas para validar las relaciones y 
 
 - **Instalaciones:** CLI-01 y CLI-02 tienen instalada la versión v2.0 de PRD-01 (comprueba relación muchos a muchos Cliente 0..* -- 0..* Version).
 
-- 2. Circuito de Proyectos, Implementaciones y Horas (HU-04 a HU-09, HU-23, HU-24):
+- 2. **Circuito de Proyectos, Implementaciones y Horas (HU-04 a HU-09, HU-23, HU-24)**:
 
 - **Proyecto:** PRY-101 (nombre: "Implementación ERP Banco Sur", estado: "En Curso") solicitado por CLI-01 (1 Cliente -- 0..* Proyecto) e implementando PRD-01 (0..* Proyecto -- 1 Producto).
 
 - **Asignación y Tareas:** El empleado EMP-50 (nombre: "Ana Gómez", costoHora: 25) está asignado a PRY-101. Dentro de PRY-101 se crea la tarea TAR-01 (nombre: "Migración de datos", tiempoEstimado: 40h, tiempoReal: 45h, estado: "Finalizada") asignada a EMP-50.
 
-- **Imputación y Costos:**  EMP-50 registra dos instancias de ImputacionHoras en PRY-101 (una de 8h el 2026-10-01 y otra de 6h el 2026-10-02). El proyecto PRY-101 refleja /horasAcumuladas = 14h y /costoAcumulado = 350 (14h * 25).
+- **Imputación y Costos:** EMP-50 registra dos instancias de ImputacionHoras en PRY-101 (una de 8h el 2026-10-01 y otra de 6h el 2026-10-02). El proyecto PRY-101 refleja /horasAcumuladas = 14h y /costoAcumulado = 350 (14h * 25).
 
-- 3. Circuito de Portal de Ideas:
+- 3. **Circuito de Portal de Ideas**:
 
-- Publicación y Voto: CLI-01 propone la idea IDEA-09 (descripcion: "Exportación contable automática", cuatrimestre: "2026-Q3", estado: "Evaluada", respuestaFormal: "Aprobada para Q1 2027") que aplica a PRD-01.
+- **Publicación y Voto:** CLI-01 propone la idea IDEA-09 (descripcion: "Exportación contable automática", cuatrimestre: "2026-Q3", estado: "Evaluada", respuestaFormal: "Aprobada para Q1 2027") que aplica a PRD-01.
 
-- Comunidad: CLI-02 vota a favor de IDEA-09 (0..* Cliente -- 0..* Idea), actualizando su atributo derivado /votos y permitiendo su inclusión en el informe cuatrimestral de ideas evaluadas.
+- **Comunidad:** CLI-02 vota a favor de IDEA-09 (0..* Cliente -- 0..* Idea), actualizando su atributo derivado /votos y permitiendo su inclusión en el informe cuatrimestral de ideas evaluadas.
 
-- Referencias de trazabilidad: Las decisiones de este modelo se vinculan con docs/vision/vision-tribu.md, docs/integracion/recorrido-mvp.md y los contratos definidos en docs/arquitectura/api-integracion.md.
+- **Referencias de trazabilidad:** Las decisiones de este modelo se vinculan con docs/vision/vision-tribu.md, docs/integracion/recorrido-mvp.md y los contratos definidos en docs/arquitectura/api-integracion.md.
 
 ## Decisiones y pendientes
 
-- Exclusión de PortalIdeas como clase de dominio (Resuelto): Se decidió no incluir la clase contenedora PortalIdeas en el modelo conceptual ya que representa el canal/interfaz de software y no una entidad de negocio con estado propio; la responsabilidad recae directamente sobre Idea y sus relaciones con Cliente y Producto.
+- **Exclusión de PortalIdeas como clase de dominio (Resuelto):** Se decidió no incluir la clase contenedora PortalIdeas en el modelo conceptual ya que representa el canal/interfaz de software y no una entidad de negocio con estado propio; la responsabilidad recae directamente sobre Idea y sus relaciones con Cliente y Producto.
 
-- Resolución del Informe Cuatrimestral (Resuelto): Para cubrir las HU-20, HU-21 y HU-25 sin sobre-complejizar el modelo con entidades de reporte, se incorporaron los atributos cuatrimestre, estado y respuestaFormal [0..1] directamente sobre la entidad Idea.
+- **Resolución del Informe Cuatrimestral (Resuelto):** Para cubrir las HU-20, HU-21 y HU-25 sin sobre-complejizar el modelo con entidades de reporte, se incorporaron los atributos cuatrimestre, estado y respuestaFormal [0..1] directamente sobre la entidad Idea.
 
-- Exclusiones por alcance (Resuelto): Se omitieron las entidades de Gestión de Incidentes (HU-01 a HU-03) y Rentabilidad por Producto (HU-22) por encontrarse fuera del alcance acordado.
+- **Exclusiones por alcance (Resuelto):** Se omitieron las entidades de Gestión de Incidentes (HU-01 a HU-03) y Rentabilidad por Producto (HU-22) por encontrarse fuera del alcance acordado.
 
-- Pendiente de validación: Confirmar si la tarifa para calcular /costoAcumulado en Proyecto depende exclusivamente de Empleado.costoHora o si varía según el atributo ImputacionHoras.tipoHora (por ejemplo, horas extra vs. horas normales).
+- **Pendiente de validación:** Confirmar si la tarifa para calcular /costoAcumulado en Proyecto depende exclusivamente de Empleado.costoHora o si varía según el atributo ImputacionHoras.tipoHora (por ejemplo, horas extra vs. horas normales).
