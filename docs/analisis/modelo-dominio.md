@@ -46,6 +46,8 @@ El modelo se articula alrededor de dos grandes ejes operativos conectados a trav
 
 El diagrama conceptual editable vive en `docs/analisis/modelo-dominio.puml`. Representa el modelo completo y mantiene nombres consistentes con los modelos de Squad revisados:
 
+![Modelo de dominio de la tribu](./modelo-dominio.png)
+
 ```plantuml
 @startuml
 ' Modelo de dominio conceptual de la Tribu D (Plataforma PSA)
