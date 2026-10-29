@@ -30,26 +30,36 @@ La ruta de configuración se solicita normalmente como `/config.json` desde la r
 
 El endpoint de salud se utiliza exclusivamente para diagnóstico. Una respuesta satisfactoria de salud no demuestra que las operaciones de negocio funcionen.
 
+
 ## 4. Recorrido de negocio del MVP
 
-El recorrido funcional previsto para la integración es:
+El primer corte demostrable de la Plataforma PSA comprende las historias HU-04, HU-05, HU-10, HU-11, HU-18 y HU-19, según `docs/vision/vision-tribu.md` y `docs/requisitos/historias-usuario.md`.
 
-1. Un Product Manager registra un producto mediante el módulo del Squad 9.
-2. El Product Manager registra una versión del producto mediante el módulo del Squad 9.
-3. El Gerente de Implementaciones consulta el reporte de implementaciones por producto mediante el módulo del Squad 7.
-4. La experiencia integrada muestra los resultados o informa un error comprensible si alguna operación falla.
+Las operaciones previstas son:
 
-La creación del producto, la creación de la versión y la consulta del reporte son operaciones de negocio. Sus métodos HTTP, rutas, parámetros, cuerpos JSON y respuestas deberán documentarse a partir de las API efectivamente implementadas por los squads.
+1. Un empleado asignado imputa las horas trabajadas en un proyecto (HU-04, Squad 7).
+2. El Gerente de Operaciones consulta el resumen de horas y costos de un proyecto (HU-05, Squad 7).
+3. Un Product Manager registra un producto en el catálogo (HU-10, Squad 9).
+4. El Product Manager registra una versión asociada al producto (HU-11, Squad 9).
+5. Un cliente publica una idea de funcionalidad (HU-18, Squad 9).
+6. Otro cliente vota una idea publicada (HU-19, Squad 9).
+
+Estas operaciones representan las capacidades priorizadas, no una secuencia técnica obligatoria ni una única transacción. El frontend deberá ofrecer una experiencia integrada y mostrar los resultados o errores de forma comprensible.
 
 ### Contratos de negocio pendientes de confirmar
 
-| Operación | Squad responsable | Método y ruta | Estado |
-|---|---|---|---|
-| Registrar un producto | Squad 9 | Pendiente de verificar | No confirmado |
-| Registrar una versión de producto | Squad 9 | Pendiente de verificar | No confirmado |
-| Consultar implementaciones por producto | Squad 7 | Pendiente de verificar | No confirmado |
+| Historia | Operación | Squad responsable | Método y ruta | Estado |
+|---|---|---|---|---|
+| HU-04 | Imputar horas en un proyecto | Squad 7 | Pendiente de verificar | No confirmado |
+| HU-05 | Consultar horas y costos de un proyecto | Squad 7 | Pendiente de verificar | No confirmado |
+| HU-10 | Registrar un producto | Squad 9 | Pendiente de verificar | No confirmado |
+| HU-11 | Registrar una versión de producto | Squad 9 | Pendiente de verificar | No confirmado |
+| HU-18 | Publicar una idea | Squad 9 | Pendiente de verificar | No confirmado |
+| HU-19 | Votar una idea publicada | Squad 9 | Pendiente de verificar | No confirmado |
 
-No se deben reemplazar estos datos pendientes por rutas supuestas. Antes de implementar el recorrido, se deben consultar las especificaciones OpenAPI, la documentación o los responsables de cada backend.
+No se deben reemplazar estos datos pendientes por rutas supuestas. Antes de implementar cada operación, se deben consultar las especificaciones OpenAPI, la documentación o los responsables de cada backend.
+
+La consulta del reporte de implementaciones por producto (HU-09) no forma parte de las seis historias priorizadas para este primer corte.
 
 ## 5. Configuración del frontend
 
