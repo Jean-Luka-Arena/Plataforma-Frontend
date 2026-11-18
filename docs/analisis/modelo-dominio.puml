@@ -1,0 +1,78 @@
+@startuml
+' Modelo de dominio conceptual de la Tribu D (Plataforma PSA)
+hide circle
+class Cliente {
+  codigo {id}
+  razonSocial
+  origenCaptacion [0..1]
+}
+
+class Empleado {
+  legajo {id}
+  nombre
+  costoHora
+}
+
+class Proyecto {
+  codigo {id}
+  nombre
+  estado
+  tipoImplementacion [0..1]
+  modalidadCobro [0..1]
+  /horasAcumuladas
+  /costoAcumulado
+  fechaInicio
+  fechaFin [0..1]
+}
+
+class ImputacionHoras {
+  fecha
+  cantidadHoras
+  tipoHora
+}
+
+class Producto {
+  codigo {id}
+  nombre
+  estado
+}
+
+class Version {
+  numero {id}
+  fechaRelease [0..1]
+  estado
+}
+
+class Idea {
+  codigo {id}
+  estado
+  descripcion
+  /votos
+  fechaPublicacion
+  cuatrimestre
+  respuestaFormal [0..1]
+}
+
+class Tarea {
+  codigo {id}
+  nombre
+  descripcion
+  estado
+  tiempoEstimado
+  tiempoReal [0..1]
+  fechaInicio
+}
+
+Proyecto "0..*" -- "1" Producto : implementa >
+Empleado "0..*" -- "0..*" Proyecto : esta asignado a >
+Empleado "1" -- "0..*" ImputacionHoras : registra >
+Proyecto "1" -- "0..*" ImputacionHoras : recibe >
+Producto "1" -- "0..*" Version : tiene >
+Cliente "0..*" -- "0..*" Version : tiene instalada >
+Cliente "1" -- "0..*" Proyecto : solicita >
+Cliente "0..*" -- "0..*" Idea : vota >
+Cliente "1" -- "0..*" Idea : propone >
+Idea "0..*" -- "1" Producto : aplica >
+Tarea "0..*" -- "1" Empleado : asignada a >
+Tarea "0..*" -- "1" Proyecto : pertenece >
+@enduml
