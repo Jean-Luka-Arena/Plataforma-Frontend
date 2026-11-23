@@ -7,3 +7,7 @@
 @media(max-width:1000px){.topbar{gap:16px}.topbar nav{gap:18px}.status-chip{min-width:96px;padding:6px 9px}}
 @media(max-width:760px){.app-shell{padding:0 22px}.topbar{height:auto;min-height:78px;align-items:flex-start;padding:17px 0;gap:18px;flex-direction:column}.topbar nav{width:100%;gap:22px}.header-status{width:100%}.status-chip{flex:1 1 130px}.hero{grid-template-columns:1fr;padding:64px 0 35px;gap:10px}.hero__visual{height:280px}.orbit--one{width:300px;height:170px}.orbit--two{width:245px;height:270px}.node--a{left:0}.node--b{right:0}.journey{padding:66px 0}.journey__steps li{grid-template-columns:40px 1fr;gap:10px;padding:22px 0}.diagnostics{margin:0 -22px;padding:45px 22px;grid-template-columns:1fr;gap:15px}.diagnostics__intro h2{font-size:27px}.historias{padding-bottom:66px}.historias__grid{grid-template-columns:1fr}.historia{grid-template-columns:56px minmax(0,1fr);gap:12px;padding:16px}footer{height:auto;padding:22px 0;gap:12px;align-items:flex-start;flex-direction:column}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+:focus-visible {
+  outline: 3px solid #557a24;
+  outline-offset: 3px;
+}
