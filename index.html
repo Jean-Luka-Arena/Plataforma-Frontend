@@ -116,6 +116,19 @@
 
           <section class="view space" id="empleados" data-view="empleados" data-testid="espacio-empleados" aria-labelledby="empleados-title" tabindex="-1">
             <header class="space__header"><p class="eyebrow">ESPACIO 06 · EMPLEADOS</p><h2 id="empleados-title">Empleados</h2></header>
+            <div class="panel">
+              <div class="panel__header">
+                <div><h3>Listado de empleados</h3><p>Empleados disponibles para asignar como responsables de tareas.</p></div>
+                <button id="cargar-empleados" class="button button--dark" type="button" data-testid="cargar-empleados">Cargar empleados</button>
+              </div>
+              <p id="estado-empleados" class="loading" data-testid="estado-empleados" role="status" aria-live="polite">Usá “Cargar empleados” para consultar el Squad 7.</p>
+              <div id="tabla-empleados" class="table-wrap" data-testid="tabla-empleados" hidden>
+                <table aria-label="Empleados disponibles">
+                  <thead><tr><th scope="col">Legajo</th><th scope="col">Nombre</th><th scope="col">Costo por hora</th></tr></thead>
+                  <tbody id="empleados-body" data-testid="empleados-body"></tbody>
+                </table>
+              </div>
+            </div>
           </section>
         </main>
       </div>

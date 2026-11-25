@@ -45,3 +45,18 @@ body.is-resizing,body.is-resizing *{cursor:col-resize!important;user-select:none
   .sidebar__link{width:auto;flex:0 0 auto;border:1px solid var(--line);background:var(--paper);padding:9px 12px}
   .view .diagnostics{margin:0 -22px;border-radius:0}
 }
+
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:22px}
+.panel__header{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:18px}
+.panel__header h3{font:700 17px Manrope,sans-serif;margin:0 0 6px}
+.panel__header p{margin:0;color:var(--muted);font-size:12px;line-height:1.5}
+.panel__header .button{flex:0 0 auto}
+.table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:6px}
+.table-wrap[hidden]{display:none}
+.table-wrap table{width:100%;border-collapse:collapse;font-size:13px}
+.table-wrap th,.table-wrap td{padding:11px 14px;text-align:left;border-bottom:1px solid var(--line)}
+.table-wrap th{background:#f4f7f2;color:#5c6f61;font-size:11px;letter-spacing:.06em;text-transform:uppercase}
+.table-wrap tbody tr:last-child td{border-bottom:0}
+.table-wrap tbody tr:hover{background:#f7faf4}
+#estado-empleados{margin:0 0 14px}
+@media(max-width:760px){.panel{padding:16px}.panel__header{flex-direction:column}.table-wrap th,.table-wrap td{padding:9px 10px;white-space:nowrap}}

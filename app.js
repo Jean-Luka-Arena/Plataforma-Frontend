@@ -1,5 +1,7 @@
 const CONFIG_URL = "./config.json";
 const HEALTH_INTERVAL_MS = 30000;
+const EMPLEADOS_PATH = "api/empleados";
+const SQUAD_OPERACIONES = 7;
 
 let cachedConfig = null;
 let healthInFlight = null;
@@ -71,6 +73,36 @@ async function checkBackends() {
     });
   }
   return healthInFlight;
+}
+
+async function getEmpleados() {
+  const config = await getConfig();
+  const backend = config.backends.find((item) => item.squad === SQUAD_OPERACIONES);
+  if (!backend) throw new Error("No hay un backend configurado para el Squad 7");
+  const url = new URL(EMPLEADOS_PATH, backend.baseUrl);
+  const response = await fetch(url, { mode: "cors", signal: AbortSignal.timeout(5000) });
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  const empleados = await response.json();
+  if (!Array.isArray(empleados)) throw new Error("La respuesta del Squad 7 no es una lista de empleados");
+  return empleados;
+}
+
+function renderEmpleados(empleados, body, tabla, estado) {
+  if (empleados.length === 0) {
+    body.innerHTML = "";
+    tabla.hidden = true;
+    estado.className = "";
+    estado.textContent = "No hay empleados disponibles.";
+    return;
+  }
+  body.innerHTML = empleados.map((empleado) => `<tr>
+      <td>${escapeHtml(empleado.legajo)}</td>
+      <td>${escapeHtml(empleado.nombre)}</td>
+      <td>${escapeHtml(empleado.costoHora ?? "—")}</td>
+    </tr>`).join("");
+  tabla.hidden = false;
+  estado.className = "";
+  estado.textContent = `${empleados.length} empleado${empleados.length === 1 ? "" : "s"} cargado${empleados.length === 1 ? "" : "s"}.`;
 }
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -173,6 +205,28 @@ document.addEventListener("DOMContentLoaded", () => {
 
   refresh?.addEventListener("click", loadHealth);
   services.innerHTML = '<p class="loading">Usá “Actualizar estado” cuando necesites diagnosticar los servicios.</p>';
+
+  const cargarEmpleados = document.getElementById("cargar-empleados");
+  const estadoEmpleados = document.getElementById("estado-empleados");
+  const tablaEmpleados = document.getElementById("tabla-empleados");
+  const empleadosBody = document.getElementById("empleados-body");
+
+  cargarEmpleados?.addEventListener("click", async () => {
+    cargarEmpleados.disabled = true;
+    estadoEmpleados.className = "loading";
+    estadoEmpleados.textContent = "Consultando empleados…";
+    try {
+      renderEmpleados(await getEmpleados(), empleadosBody, tablaEmpleados, estadoEmpleados);
+    } catch (error) {
+      empleadosBody.innerHTML = "";
+      tablaEmpleados.hidden = true;
+      estadoEmpleados.className = "service__state--error";
+      estadoEmpleados.textContent = `No se pudieron cargar los empleados: ${error.message}`;
+    } finally {
+      cargarEmpleados.disabled = false;
+    }
+  });
+
   loadHeaderStatus();
   setInterval(pollHealth, HEALTH_INTERVAL_MS);
 });
