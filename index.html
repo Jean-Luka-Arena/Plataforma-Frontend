@@ -7,6 +7,11 @@
     <title>Plataforma PSA — Gestión Operativa y de Productos</title>
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <link rel="stylesheet" href="./styles.css" />
+    <script>
+      const espacios = ["portal-ideas", "idea", "pedir-proyecto", "proyectos", "tareas", "empleados"];
+      const espacio = new URLSearchParams(location.search).get("espacio");
+      if (espacios.includes(espacio)) document.documentElement.dataset.espacio = espacio;
+    </script>
   </head>
   <body>
     <div class="app-shell">
@@ -24,54 +29,112 @@
         <div id="backend-status" class="header-status" aria-label="Estado de los backends" aria-live="polite"></div>
       </header>
 
-      <main id="main-content">
-        <section id="inicio" class="hero" aria-labelledby="hero-title">
-          <div class="hero__copy">
-            <p class="eyebrow">PLATAFORMA PSA · TRIBU D</p>
-            <h1 id="hero-title">Operaciones y productos,<br /><em>en una sola plataforma.</em></h1>
-            <p class="hero__lead">La Plataforma PSA reúne proyectos, horas e implementaciones del Squad 7 con el catálogo de productos, versiones y portal de ideas del Squad 9. Una sola experiencia para todo el producto.</p>
-            <a class="button button--primary" href="#recorrido" data-testid="iniciar-recorrido">Explorar las historias <span aria-hidden="true">↗</span></a>
+      <div class="app-body">
+        <aside class="sidebar" aria-label="Panel de módulos">
+          <div class="sidebar__header">
+            <p class="eyebrow">MÓDULOS</p>
+            <p>Recorré las seis vistas de la plataforma.</p>
           </div>
-          <div class="hero__visual" aria-label="Módulos integrados de la Plataforma PSA">
-            <div class="orbit orbit--one"></div><div class="orbit orbit--two"></div>
-            <div class="node node--center"><span>PLATAFORMA</span><strong>PSA</strong></div>
-            <div class="node node--a"><span>SQUAD 7</span><strong>Horas y proyectos</strong></div>
-            <div class="node node--b"><span>SQUAD 9</span><strong>Productos e ideas</strong></div>
+          <nav class="sidebar__nav" aria-label="Módulos de la plataforma">
+            <a class="sidebar__link" href="?espacio=portal-ideas" data-view-target="portal-ideas" data-testid="nav-portal-ideas" aria-controls="portal-ideas"><span class="sidebar__index" aria-hidden="true">01</span><span>Portal de ideas</span></a>
+            <a class="sidebar__link" href="?espacio=idea" data-view-target="idea" data-testid="nav-idea" aria-controls="idea"><span class="sidebar__index" aria-hidden="true">02</span><span>Idea</span></a>
+            <a class="sidebar__link" href="?espacio=pedir-proyecto" data-view-target="pedir-proyecto" data-testid="nav-pedir-proyecto" aria-controls="pedir-proyecto"><span class="sidebar__index" aria-hidden="true">03</span><span>Pedir proyecto</span></a>
+            <a class="sidebar__link" href="?espacio=proyectos" data-view-target="proyectos" data-testid="nav-proyectos" aria-controls="proyectos"><span class="sidebar__index" aria-hidden="true">04</span><span>Proyectos</span></a>
+            <a class="sidebar__link" href="?espacio=tareas" data-view-target="tareas" data-testid="nav-tareas" aria-controls="tareas"><span class="sidebar__index" aria-hidden="true">05</span><span>Tareas</span></a>
+            <a class="sidebar__link" href="?espacio=empleados" data-view-target="empleados" data-testid="nav-empleados" aria-controls="empleados"><span class="sidebar__index" aria-hidden="true">06</span><span>Empleados</span></a>
+          </nav>
+          <p class="sidebar__note">Vistas preliminares: todavía no hay operaciones conectadas a los backends.</p>
+          <div class="sidebar__resizer" role="separator" aria-orientation="vertical" aria-label="Ancho del menú lateral" aria-valuemin="140" aria-valuemax="380" aria-valuenow="180" tabindex="0" data-testid="sidebar-resizer"></div>
+        </aside>
+
+        <main id="main-content">
+          <div class="view" id="vista-inicio" data-view="inicio">
+            <section id="inicio" class="hero" aria-labelledby="hero-title">
+              <div class="hero__copy">
+                <p class="eyebrow">PLATAFORMA PSA · TRIBU D</p>
+                <h1 id="hero-title">Operaciones y productos,<br /><em>en una sola plataforma.</em></h1>
+                <p class="hero__lead">La Plataforma PSA reúne proyectos, horas e implementaciones del Squad 7 con el catálogo de productos, versiones y portal de ideas del Squad 9. Una sola experiencia para todo el producto.</p>
+                <a class="button button--primary" href="#recorrido" data-testid="iniciar-recorrido">Explorar las historias <span aria-hidden="true">↗</span></a>
+              </div>
+              <div class="hero__visual" aria-label="Módulos integrados de la Plataforma PSA">
+                <div class="orbit orbit--one"></div><div class="orbit orbit--two"></div>
+                <div class="node node--center"><span>PLATAFORMA</span><strong>PSA</strong></div>
+                <div class="node node--a"><span>SQUAD 7</span><strong>Horas y proyectos</strong></div>
+                <div class="node node--b"><span>SQUAD 9</span><strong>Productos e ideas</strong></div>
+              </div>
+            </section>
+
+            <section id="recorrido" class="journey" aria-labelledby="journey-title">
+              <div class="section-heading"><p class="eyebrow">RECORRIDO PRINCIPAL</p><h2 id="journey-title">Las seis historias del primer corte</h2><p>HU-04, HU-05, HU-10, HU-11, HU-18 y HU-19, según la visión de la Tribu D. Los controles de cada operación se definirán cuando se confirmen los contratos con los backends.</p></div>
+              <ol class="journey__steps">
+                <li><span>01</span><div><h3>Elegir un circuito de negocio</h3><p>Explorá las capacidades priorizadas de Operaciones (Squad 7) y de Productos (Squad 9).</p><button type="button" class="text-button" data-testid="accion-explorar">Ver historias priorizadas <span aria-hidden="true">→</span></button></div></li>
+                <li><span>02</span><div><h3>Completar una acción</h3><p>El ingreso de datos de cada historia se incorporará en una iteración posterior, cuando estén confirmados los contratos HTTP/JSON.</p>
+                  <!-- PENDIENTE: controles y data-testid de HU-04, HU-05, HU-10, HU-11, HU-18 y HU-19. Mantener campo-accion y accion-continuar hasta entonces. -->
+                  <label class="field-label" for="accion-input">Dato provisional del recorrido</label><div class="input-row"><input id="accion-input" type="text" placeholder="Ingresá un valor" data-testid="campo-accion" /><button type="button" class="button button--dark" data-testid="accion-continuar">Continuar</button></div></div></li>
+                <li><span>03</span><div><h3>Ver el resultado</h3><p>La plataforma mostrará la confirmación, los datos obtenidos o un error comprensible.</p><div class="result" data-testid="resultado-recorrido" role="status">El resultado aparece acá.</div></div></li>
+              </ol>
+            </section>
+
+            <section id="historias" class="historias" aria-labelledby="historias-title">
+              <div class="section-heading"><p class="eyebrow">PRIMER CORTE DEMOSTRABLE</p><h2 id="historias-title">Historias priorizadas</h2><p>Detalle de <code>docs/requisitos/historias-usuario.md</code>. La interfaz está prevista; las operaciones todavía no están conectadas a los backends.</p></div>
+              <div class="historias__grid">
+                <article class="historia"><span class="historia__id">HU-04</span><div><h3>Imputar horas trabajadas</h3><p>Registrar las horas de un empleado en un proyecto al que está asignado.</p><span class="historia__meta">Squad 7 · Gestión Operativa</span></div><span class="historia__state">Sin conectar</span></article>
+                <article class="historia"><span class="historia__id">HU-05</span><div><h3>Consultar horas y costos</h3><p>Ver el resumen de horas y costos acumulados de un proyecto.</p><span class="historia__meta">Squad 7 · Gestión Operativa</span></div><span class="historia__state">Sin conectar</span></article>
+                <article class="historia"><span class="historia__id">HU-10</span><div><h3>Registrar un producto</h3><p>Dar de alta un producto en el catálogo de la Plataforma PSA.</p><span class="historia__meta">Squad 9 · Productos</span></div><span class="historia__state">Sin conectar</span></article>
+                <article class="historia"><span class="historia__id">HU-11</span><div><h3>Registrar una versión</h3><p>Asociar una nueva versión al producto correspondiente.</p><span class="historia__meta">Squad 9 · Productos</span></div><span class="historia__state">Sin conectar</span></article>
+                <article class="historia"><span class="historia__id">HU-18</span><div><h3>Publicar una idea</h3><p>Publicar una idea de funcionalidad en el portal de ideas.</p><span class="historia__meta">Squad 9 · Portal de ideas</span></div><span class="historia__state">Sin conectar</span></article>
+                <article class="historia"><span class="historia__id">HU-19</span><div><h3>Votar una idea</h3><p>Respaldar con el voto una idea publicada por otro cliente.</p><span class="historia__meta">Squad 9 · Portal de ideas</span></div><span class="historia__state">Sin conectar</span></article>
+              </div>
+            </section>
+
+            <section id="diagnostico" class="diagnostics" aria-labelledby="diagnostics-title">
+              <div class="diagnostics__intro"><p class="eyebrow">HERRAMIENTA DE SOPORTE</p><h2 id="diagnostics-title">Diagnóstico de servicios</h2><p>La disponibilidad ayuda a resolver problemas de integración; no reemplaza la prueba del recorrido del producto.</p><button id="refresh-button" class="button button--outline" type="button" data-testid="actualizar-diagnostico">Actualizar estado</button></div>
+              <div id="backends" class="service-list" aria-live="polite"><p class="loading">Cargando configuración de servicios…</p></div>
+              <p id="last-updated" class="diagnostics__updated" aria-live="polite"></p>
+            </section>
           </div>
-        </section>
 
-        <section id="recorrido" class="journey" aria-labelledby="journey-title">
-          <div class="section-heading"><p class="eyebrow">RECORRIDO PRINCIPAL</p><h2 id="journey-title">Las seis historias del primer corte</h2><p>HU-04, HU-05, HU-10, HU-11, HU-18 y HU-19, según la visión de la Tribu D. Los controles de cada operación se definirán cuando se confirmen los contratos con los backends.</p></div>
-          <ol class="journey__steps">
-            <li><span>01</span><div><h3>Elegir un circuito de negocio</h3><p>Explorá las capacidades priorizadas de Operaciones (Squad 7) y de Productos (Squad 9).</p><button type="button" class="text-button" data-testid="accion-explorar">Ver historias priorizadas <span aria-hidden="true">→</span></button></div></li>
-            <li><span>02</span><div><h3>Completar una acción</h3><p>El ingreso de datos de cada historia se incorporará en una iteración posterior, cuando estén confirmados los contratos HTTP/JSON.</p>
-              <!-- PENDIENTE: controles y data-testid de HU-04, HU-05, HU-10, HU-11, HU-18 y HU-19. Mantener campo-accion y accion-continuar hasta entonces. -->
-              <label class="field-label" for="accion-input">Dato provisional del recorrido</label><div class="input-row"><input id="accion-input" type="text" placeholder="Ingresá un valor" data-testid="campo-accion" /><button type="button" class="button button--dark" data-testid="accion-continuar">Continuar</button></div></div></li>
-            <li><span>03</span><div><h3>Ver el resultado</h3><p>La plataforma mostrará la confirmación, los datos obtenidos o un error comprensible.</p><div class="result" data-testid="resultado-recorrido" role="status">El resultado aparece acá.</div></div></li>
-          </ol>
-        </section>
+          <section class="view space" id="portal-ideas" data-view="portal-ideas" data-testid="espacio-portal-ideas" aria-labelledby="portal-ideas-title" tabindex="-1">
+            <header class="space__header"><p class="eyebrow">ESPACIO 01 · PORTAL DE IDEAS</p><h2 id="portal-ideas-title">Portal de ideas</h2></header>
+          </section>
 
-        <section id="historias" class="historias" aria-labelledby="historias-title">
-          <div class="section-heading"><p class="eyebrow">PRIMER CORTE DEMOSTRABLE</p><h2 id="historias-title">Historias priorizadas</h2><p>Detalle de <code>docs/requisitos/historias-usuario.md</code>. La interfaz está prevista; las operaciones todavía no están conectadas a los backends.</p></div>
-          <div class="historias__grid">
-            <article class="historia"><span class="historia__id">HU-04</span><div><h3>Imputar horas trabajadas</h3><p>Registrar las horas de un empleado en un proyecto al que está asignado.</p><span class="historia__meta">Squad 7 · Gestión Operativa</span></div><span class="historia__state">Sin conectar</span></article>
-            <article class="historia"><span class="historia__id">HU-05</span><div><h3>Consultar horas y costos</h3><p>Ver el resumen de horas y costos acumulados de un proyecto.</p><span class="historia__meta">Squad 7 · Gestión Operativa</span></div><span class="historia__state">Sin conectar</span></article>
-            <article class="historia"><span class="historia__id">HU-10</span><div><h3>Registrar un producto</h3><p>Dar de alta un producto en el catálogo de la Plataforma PSA.</p><span class="historia__meta">Squad 9 · Productos</span></div><span class="historia__state">Sin conectar</span></article>
-            <article class="historia"><span class="historia__id">HU-11</span><div><h3>Registrar una versión</h3><p>Asociar una nueva versión al producto correspondiente.</p><span class="historia__meta">Squad 9 · Productos</span></div><span class="historia__state">Sin conectar</span></article>
-            <article class="historia"><span class="historia__id">HU-18</span><div><h3>Publicar una idea</h3><p>Publicar una idea de funcionalidad en el portal de ideas.</p><span class="historia__meta">Squad 9 · Portal de ideas</span></div><span class="historia__state">Sin conectar</span></article>
-            <article class="historia"><span class="historia__id">HU-19</span><div><h3>Votar una idea</h3><p>Respaldar con el voto una idea publicada por otro cliente.</p><span class="historia__meta">Squad 9 · Portal de ideas</span></div><span class="historia__state">Sin conectar</span></article>
-          </div>
-        </section>
+          <section class="view space" id="idea" data-view="idea" data-testid="espacio-idea" aria-labelledby="idea-title" tabindex="-1">
+            <header class="space__header"><p class="eyebrow">ESPACIO 02 · IDEA</p><h2 id="idea-title">Idea</h2></header>
+          </section>
 
-        <section id="diagnostico" class="diagnostics" aria-labelledby="diagnostics-title">
-          <div class="diagnostics__intro"><p class="eyebrow">HERRAMIENTA DE SOPORTE</p><h2 id="diagnostics-title">Diagnóstico de servicios</h2><p>La disponibilidad ayuda a resolver problemas de integración; no reemplaza la prueba del recorrido del producto.</p><button id="refresh-button" class="button button--outline" type="button" data-testid="actualizar-diagnostico">Actualizar estado</button></div>
-          <div id="backends" class="service-list" aria-live="polite"><p class="loading">Cargando configuración de servicios…</p></div>
-          <p id="last-updated" class="diagnostics__updated" aria-live="polite"></p>
-        </section>
-      </main>
+          <section class="view space" id="pedir-proyecto" data-view="pedir-proyecto" data-testid="espacio-pedir-proyecto" aria-labelledby="pedir-proyecto-title" tabindex="-1">
+            <header class="space__header"><p class="eyebrow">ESPACIO 03 · PEDIR PROYECTO</p><h2 id="pedir-proyecto-title">Pedir proyecto</h2></header>
+          </section>
+
+          <section class="view space" id="proyectos" data-view="proyectos" data-testid="espacio-proyectos" aria-labelledby="proyectos-title" tabindex="-1">
+            <header class="space__header"><p class="eyebrow">ESPACIO 04 · PROYECTOS</p><h2 id="proyectos-title">Proyectos</h2></header>
+          </section>
+
+          <section class="view space" id="tareas" data-view="tareas" data-testid="espacio-tareas" aria-labelledby="tareas-title" tabindex="-1">
+            <header class="space__header"><p class="eyebrow">ESPACIO 05 · TAREAS</p><h2 id="tareas-title">Tareas</h2></header>
+          </section>
+
+          <section class="view space" id="empleados" data-view="empleados" data-testid="espacio-empleados" aria-labelledby="empleados-title" tabindex="-1">
+            <header class="space__header"><p class="eyebrow">ESPACIO 06 · EMPLEADOS</p><h2 id="empleados-title">Empleados</h2></header>
+          </section>
+        </main>
+      </div>
 
       <footer><span>Plataforma PSA · Frontend compartido de la Tribu D</span><span id="tribe-footer">Squad 7 + Squad 9</span></footer>
     </div>
+    <script>
+      if (document.documentElement.dataset.espacio) {
+        const id = document.documentElement.dataset.espacio;
+        document.querySelectorAll(".sidebar__link").forEach((link) => {
+          if (link.dataset.viewTarget === id) link.setAttribute("aria-current", "page");
+          else link.removeAttribute("aria-current");
+        });
+        document.querySelectorAll(".topbar nav a").forEach((link) => link.removeAttribute("aria-current"));
+        document.querySelectorAll(".topbar nav a, .brand").forEach((link) => {
+          link.href = `index.html${link.hash}`;
+        });
+      }
+    </script>
     <script src="./app.js" defer></script>
   </body>
 </html>

@@ -90,6 +90,45 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 
+  const sidebar = document.querySelector(".sidebar");
+  const resizer = document.querySelector(".sidebar__resizer");
+  const MIN_SIDEBAR_WIDTH = 140;
+  const MAX_SIDEBAR_WIDTH = 380;
+
+  function setSidebarWidth(width) {
+    const next = Math.min(MAX_SIDEBAR_WIDTH, Math.max(MIN_SIDEBAR_WIDTH, Math.round(width)));
+    document.documentElement.style.setProperty("--sidebar-width", `${next}px`);
+    resizer?.setAttribute("aria-valuenow", next);
+  }
+
+  resizer?.addEventListener("pointerdown", (event) => {
+    if (event.button !== 0) return;
+    event.preventDefault();
+    resizer.setPointerCapture(event.pointerId);
+    resizer.classList.add("is-dragging");
+    document.body.classList.add("is-resizing");
+    const startX = event.clientX;
+    const startWidth = sidebar.getBoundingClientRect().width;
+    const onMove = (moveEvent) => setSidebarWidth(startWidth + moveEvent.clientX - startX);
+    const onEnd = () => {
+      resizer.removeEventListener("pointermove", onMove);
+      resizer.removeEventListener("pointerup", onEnd);
+      resizer.removeEventListener("pointercancel", onEnd);
+      resizer.classList.remove("is-dragging");
+      document.body.classList.remove("is-resizing");
+    };
+    resizer.addEventListener("pointermove", onMove);
+    resizer.addEventListener("pointerup", onEnd);
+    resizer.addEventListener("pointercancel", onEnd);
+  });
+
+  resizer?.addEventListener("keydown", (event) => {
+    const step = { ArrowLeft: -16, ArrowRight: 16 }[event.key];
+    if (!step) return;
+    event.preventDefault();
+    setSidebarWidth(sidebar.getBoundingClientRect().width + step);
+  });
+
   async function loadHealth() {
     refresh.disabled = true;
     services.innerHTML = '<p class="loading">Consultando servicios…</p>';
