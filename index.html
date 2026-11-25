@@ -104,6 +104,60 @@
 
           <section class="view space" id="pedir-proyecto" data-view="pedir-proyecto" data-testid="espacio-pedir-proyecto" aria-labelledby="pedir-proyecto-title" tabindex="-1">
             <header class="space__header"><p class="eyebrow">ESPACIO 03 · PEDIR PROYECTO</p><h2 id="pedir-proyecto-title">Pedir proyecto</h2></header>
+            <div class="panel">
+              <div class="panel__header">
+                <div>
+                  <h3>Registrar proyecto de implementación</h3>
+                  <p>Solicitá el alta de un proyecto asociado a un cliente y a una versión específica de un producto del catálogo.</p>
+                </div>
+              </div>
+              <form id="form-pedir-proyecto" class="project-form" data-testid="form-pedir-proyecto" novalidate>
+                <div class="form-grid">
+                  <div class="form-field form-field--full">
+                    <label class="field-label" for="proyecto-nombre">Nombre del proyecto *</label>
+                    <input id="proyecto-nombre" name="nombre" type="text" maxlength="200" required placeholder="Ej. Implementación Producto Alfa v2.1 - Cliente Demo S.A." data-testid="input-proyecto-nombre" />
+                  </div>
+                  <div class="form-field">
+                    <label class="field-label" for="proyecto-cliente">Código de cliente *</label>
+                    <input id="proyecto-cliente" name="clienteCodigo" type="text" maxlength="20" required placeholder="Ej. CLI-001" data-testid="input-proyecto-cliente" />
+                  </div>
+                  <div class="form-field">
+                    <label class="field-label" for="proyecto-producto">Código de producto *</label>
+                    <input id="proyecto-producto" name="productoCodigo" type="text" maxlength="20" required placeholder="Ej. PROD-001" data-testid="input-proyecto-producto" />
+                  </div>
+                  <div class="form-field">
+                    <label class="field-label" for="proyecto-version">Versión del producto *</label>
+                    <input id="proyecto-version" name="versionNumero" type="text" maxlength="20" required placeholder="Ej. 2.1" data-testid="input-proyecto-version" />
+                  </div>
+                  <div class="form-field">
+                    <label class="field-label" for="proyecto-tipo">Tipo de implementación</label>
+                    <select id="proyecto-tipo" name="tipoImplementacion" data-testid="select-proyecto-tipo">
+                      <option value="">Sin especificar</option>
+                      <option value="Parametrizada">Parametrizada</option>
+                      <option value="Custom">Custom</option>
+                    </select>
+                  </div>
+                  <div class="form-field">
+                    <label class="field-label" for="proyecto-fecha-inicio">Fecha de inicio *</label>
+                    <input id="proyecto-fecha-inicio" name="fechaInicio" type="date" required data-testid="input-proyecto-fecha-inicio" />
+                  </div>
+                  <div class="form-field">
+                    <label class="field-label" for="proyecto-fecha-fin">Fecha de fin aproximada</label>
+                    <input id="proyecto-fecha-fin" name="fechaFin" type="date" data-testid="input-proyecto-fecha-fin" />
+                  </div>
+                  <div class="form-field form-field--full">
+                    <label class="field-label" for="proyecto-modalidad">Modalidad de cobro</label>
+                    <input id="proyecto-modalidad" name="modalidadCobro" type="text" maxlength="30" placeholder="Ej. Costo fijo / Tiempo y materiales" data-testid="input-proyecto-modalidad" />
+                  </div>
+                </div>
+                <div class="form-actions">
+                  <button id="crear-proyecto" class="button button--dark" type="submit" data-testid="crear-proyecto">Registrar proyecto</button>
+                  <button id="limpiar-proyecto" class="button button--outline" type="button" data-testid="limpiar-proyecto">Limpiar</button>
+                </div>
+              </form>
+              <p id="estado-pedir-proyecto" class="loading" data-testid="estado-pedir-proyecto" role="status" aria-live="polite">Completá los campos obligatorios (*) para registrar el proyecto en el Squad 7.</p>
+              <div id="resultado-pedir-proyecto" class="project-summary" data-testid="resultado-pedir-proyecto" hidden></div>
+            </div>
           </section>
 
           <section class="view space" id="proyectos" data-view="proyectos" data-testid="espacio-proyectos" aria-labelledby="proyectos-title" tabindex="-1">

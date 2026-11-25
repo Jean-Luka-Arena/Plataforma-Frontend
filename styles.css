@@ -59,4 +59,22 @@ body.is-resizing,body.is-resizing *{cursor:col-resize!important;user-select:none
 .table-wrap tbody tr:last-child td{border-bottom:0}
 .table-wrap tbody tr:hover{background:#f7faf4}
 #estado-empleados{margin:0 0 14px}
-@media(max-width:760px){.panel{padding:16px}.panel__header{flex-direction:column}.table-wrap th,.table-wrap td{padding:9px 10px;white-space:nowrap}}
+.project-form{display:grid;gap:18px;max-width:680px}
+.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px}
+.form-field--full{grid-column:1 / -1}
+.form-field input,.form-field select{width:100%;min-width:0;border:1px solid #cdd6cf;border-radius:5px;padding:11px 12px;background:#fff;color:var(--ink);font:13px 'DM Sans',sans-serif}
+.form-field input::placeholder{color:#8a9791}
+.form-actions{display:flex;flex-wrap:wrap;gap:10px}
+#estado-pedir-proyecto{margin:16px 0 0;font-size:13px}
+.project-summary{margin-top:16px;max-width:680px;background:#f4f9ec;border:1px solid #c6d8ad;border-radius:8px;padding:18px}
+.project-summary[hidden]{display:none}
+.project-summary__header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding-bottom:12px;margin-bottom:12px;border-bottom:1px solid #d7e5c3}
+.project-summary__title{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.project-summary__code{font:700 12px Manrope,sans-serif;color:var(--ink);background:var(--mint);border-radius:4px;padding:4px 8px}
+.project-summary__title strong{font:700 15px Manrope,sans-serif}
+.project-summary__badge{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#416019;background:#e4f0d0;border-radius:20px;padding:4px 10px}
+.project-summary__grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 14px;margin:0}
+.project-summary__grid div{min-width:0}
+.project-summary__grid dt{font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#5c6f61;margin-bottom:3px}
+.project-summary__grid dd{margin:0;font-size:13px;font-weight:600;color:var(--ink);overflow-wrap:anywhere}
+@media(max-width:760px){.panel{padding:16px}.panel__header{flex-direction:column}.table-wrap th,.table-wrap td{padding:9px 10px;white-space:nowrap}.form-grid,.project-summary__grid{grid-template-columns:1fr}}

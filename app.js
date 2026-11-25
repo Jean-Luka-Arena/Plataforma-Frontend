@@ -1,6 +1,7 @@
 const CONFIG_URL = "./config.json";
 const HEALTH_INTERVAL_MS = 30000;
 const EMPLEADOS_PATH = "api/empleados";
+const PROYECTOS_PATH = "api/proyectos";
 const SQUAD_OPERACIONES = 7;
 
 let cachedConfig = null;
@@ -13,6 +14,14 @@ async function getConfig() {
     cachedConfig = await response.json();
   }
   return cachedConfig;
+}
+
+async function getBackendUrl(squad, path) {
+  const config = await getConfig();
+  const backend = config.backends.find((item) => item.squad === squad);
+  if (!backend) throw new Error(`No hay un backend configurado para el Squad ${squad}`);
+  const baseUrl = backend.baseUrl.endsWith("/") ? backend.baseUrl : `${backend.baseUrl}/`;
+  return new URL(path.replace(/^\/+/, ""), baseUrl);
 }
 
 function renderHeaderStatus(container, items) {
@@ -76,10 +85,7 @@ async function checkBackends() {
 }
 
 async function getEmpleados() {
-  const config = await getConfig();
-  const backend = config.backends.find((item) => item.squad === SQUAD_OPERACIONES);
-  if (!backend) throw new Error("No hay un backend configurado para el Squad 7");
-  const url = new URL(EMPLEADOS_PATH, backend.baseUrl);
+  const url = await getBackendUrl(SQUAD_OPERACIONES, EMPLEADOS_PATH);
   const response = await fetch(url, { mode: "cors", signal: AbortSignal.timeout(5000) });
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
   const empleados = await response.json();
@@ -103,6 +109,94 @@ function renderEmpleados(empleados, body, tabla, estado) {
   tabla.hidden = false;
   estado.className = "";
   estado.textContent = `${empleados.length} empleado${empleados.length === 1 ? "" : "s"} cargado${empleados.length === 1 ? "" : "s"}.`;
+}
+
+function validarAltaProyecto(formData) {
+  const nombre = String(formData.get("nombre") || "").trim();
+  const clienteCodigo = String(formData.get("clienteCodigo") || "").trim();
+  const productoCodigo = String(formData.get("productoCodigo") || "").trim();
+  const versionNumero = String(formData.get("versionNumero") || "").trim();
+  const tipoImplementacion = String(formData.get("tipoImplementacion") || "").trim();
+  const modalidadCobro = String(formData.get("modalidadCobro") || "").trim();
+  const fechaInicio = String(formData.get("fechaInicio") || "").trim();
+  const fechaFin = String(formData.get("fechaFin") || "").trim();
+
+  if (!nombre) return { valido: false, mensaje: "Completá el nombre del proyecto." };
+  if (!clienteCodigo) return { valido: false, mensaje: "Completá el código de cliente." };
+  if (!productoCodigo) return { valido: false, mensaje: "Completá el código de producto." };
+  if (!versionNumero) return { valido: false, mensaje: "Completá la versión del producto." };
+  if (!fechaInicio) return { valido: false, mensaje: "Completá la fecha de inicio." };
+  if (fechaFin && fechaFin < fechaInicio) {
+    return { valido: false, mensaje: "La fecha de fin aproximada no puede ser anterior a la fecha de inicio." };
+  }
+
+  return {
+    valido: true,
+    payload: {
+      nombre,
+      clienteCodigo,
+      productoCodigo,
+      versionNumero,
+      tipoImplementacion: tipoImplementacion || null,
+      modalidadCobro: modalidadCobro || null,
+      fechaInicio,
+      fechaFin: fechaFin || null
+    }
+  };
+}
+
+async function crearProyecto(payload) {
+  const url = await getBackendUrl(SQUAD_OPERACIONES, PROYECTOS_PATH);
+  const response = await fetch(url, {
+    method: "POST",
+    mode: "cors",
+    headers: {
+      "Content-Type": "application/json",
+      Accept: "application/json"
+    },
+    body: JSON.stringify(payload),
+    signal: AbortSignal.timeout(8000)
+  });
+
+  if (!response.ok) {
+    let detalle = `HTTP ${response.status}`;
+    try {
+      const errorBody = await response.json();
+      if (errorBody?.mensaje) detalle = `${detalle} — ${errorBody.mensaje}`;
+    } catch {
+      // Ignorar si la respuesta de error no tiene cuerpo JSON
+    }
+    throw new Error(detalle);
+  }
+
+  const proyecto = await response.json();
+  if (!proyecto || typeof proyecto !== "object" || !proyecto.codigo) {
+    throw new Error("La respuesta del Squad 7 no contiene el proyecto creado");
+  }
+  return proyecto;
+}
+
+function renderProyectoCreado(proyecto, contenedor, estado) {
+  contenedor.innerHTML = `
+    <div class="project-summary__header">
+      <div class="project-summary__title">
+        <span class="project-summary__code" data-testid="proyecto-creado-codigo">${escapeHtml(proyecto.codigo)}</span>
+        <strong>${escapeHtml(proyecto.nombre)}</strong>
+      </div>
+      <span class="project-summary__badge">${escapeHtml(proyecto.estado || "nuevo")}</span>
+    </div>
+    <dl class="project-summary__grid">
+      <div><dt>Cliente</dt><dd>${escapeHtml(proyecto.clienteCodigo)}</dd></div>
+      <div><dt>Producto / Versión</dt><dd>${escapeHtml(proyecto.productoCodigo)} · v${escapeHtml(proyecto.versionNumero)}</dd></div>
+      <div><dt>Tipo</dt><dd>${escapeHtml(proyecto.tipoImplementacion || "—")}</dd></div>
+      <div><dt>Modalidad de cobro</dt><dd>${escapeHtml(proyecto.modalidadCobro || "—")}</dd></div>
+      <div><dt>Fecha de inicio</dt><dd>${escapeHtml(proyecto.fechaInicio)}</dd></div>
+      <div><dt>Fecha de fin</dt><dd>${escapeHtml(proyecto.fechaFin || "—")}</dd></div>
+    </dl>
+  `;
+  contenedor.hidden = false;
+  estado.className = "service__state";
+  estado.textContent = `Proyecto ${proyecto.codigo} registrado correctamente.`;
 }
 
 document.addEventListener("DOMContentLoaded", () => {
@@ -225,6 +319,49 @@ document.addEventListener("DOMContentLoaded", () => {
     } finally {
       cargarEmpleados.disabled = false;
     }
+  });
+
+  const formPedirProyecto = document.getElementById("form-pedir-proyecto");
+  const botonCrearProyecto = document.getElementById("crear-proyecto");
+  const botonLimpiarProyecto = document.getElementById("limpiar-proyecto");
+  const estadoPedirProyecto = document.getElementById("estado-pedir-proyecto");
+  const resultadoPedirProyecto = document.getElementById("resultado-pedir-proyecto");
+
+  formPedirProyecto?.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const validacion = validarAltaProyecto(new FormData(formPedirProyecto));
+    if (!validacion.valido) {
+      resultadoPedirProyecto.hidden = true;
+      estadoPedirProyecto.className = "service__state--error";
+      estadoPedirProyecto.textContent = validacion.mensaje;
+      return;
+    }
+
+    botonCrearProyecto.disabled = true;
+    botonLimpiarProyecto.disabled = true;
+    estadoPedirProyecto.className = "loading";
+    estadoPedirProyecto.textContent = "Registrando proyecto…";
+    try {
+      const proyecto = await crearProyecto(validacion.payload);
+      renderProyectoCreado(proyecto, resultadoPedirProyecto, estadoPedirProyecto);
+      formPedirProyecto.reset();
+    } catch (error) {
+      resultadoPedirProyecto.innerHTML = "";
+      resultadoPedirProyecto.hidden = true;
+      estadoPedirProyecto.className = "service__state--error";
+      estadoPedirProyecto.textContent = `No se pudo registrar el proyecto: ${error.message}`;
+    } finally {
+      botonCrearProyecto.disabled = false;
+      botonLimpiarProyecto.disabled = false;
+    }
+  });
+
+  botonLimpiarProyecto?.addEventListener("click", () => {
+    formPedirProyecto?.reset();
+    resultadoPedirProyecto.innerHTML = "";
+    resultadoPedirProyecto.hidden = true;
+    estadoPedirProyecto.className = "loading";
+    estadoPedirProyecto.textContent = "Completá los campos obligatorios (*) para registrar el proyecto en el Squad 7.";
   });
 
   loadHeaderStatus();
