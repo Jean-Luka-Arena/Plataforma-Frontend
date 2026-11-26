@@ -290,6 +290,7 @@
                       <label class="field-label" for="ideas-orden">Ordenar por</label>
                       <select id="ideas-orden" data-testid="select-orden-ideas">
                         <option value="votos">Votos</option>
+                        <option value="votada">Votado por mí</option>
                         <option value="creacion">Momento de creación</option>
                         <option value="titulo">Título alfabéticamente</option>
                         <option value="producto">Producto alfabéticamente</option>
@@ -503,7 +504,40 @@
                 <button id="cargar-empleados" class="button button--primary" type="button" data-testid="cargar-empleados">Cargar empleados</button>
               </div>
               <p id="estado-empleados" class="status-banner status-banner--before-table loading" data-testid="estado-empleados" role="status" aria-live="polite">Usá “Cargar empleados” para consultar el Squad 7.</p>
-              <div id="empleados-paginacion-top" class="pagination-bar" data-pagination="empleados" hidden></div>
+              <div id="empleados-toolbar" class="table-toolbar" hidden>
+                <form id="form-buscar-empleados" class="toolbar-form" data-testid="form-buscar-empleados" novalidate>
+                  <div class="toolbar-grid toolbar-grid--two">
+                    <div class="form-field">
+                      <label class="field-label" for="empleados-orden">Ordenar por</label>
+                      <select id="empleados-orden" data-testid="select-orden-empleados">
+                        <option value="legajo">Legajo</option>
+                        <option value="nombre">Nombre alfabéticamente</option>
+                        <option value="costo">Costo por hora</option>
+                      </select>
+                    </div>
+                    <div class="form-field toolbar-grid__dir">
+                      <span class="field-label">Dirección</span>
+                      <button id="empleados-direccion" class="dir-toggle" type="button" data-direction="asc" data-testid="toggle-direccion-empleados" aria-label="Cambiar dirección de ordenamiento" title="Invertir orden">
+                        <svg class="dir-toggle__icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+                          <path d="M3 3v5h5"/>
+                          <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/>
+                          <path d="M16 16h5v5"/>
+                        </svg>
+                        <span class="dir-toggle__text">Ascendente</span>
+                      </button>
+                    </div>
+                    <div class="form-field toolbar-grid__search">
+                      <label class="field-label" for="empleados-texto">Buscar por legajo o nombre</label>
+                      <div class="search-row">
+                        <input id="empleados-texto" type="search" maxlength="120" placeholder="Ej. EMP-101 o Ana" data-testid="input-buscar-empleados" />
+                        <button id="buscar-empleados" class="button button--dark" type="submit" data-testid="buscar-empleados">Buscar</button>
+                      </div>
+                    </div>
+                  </div>
+                </form>
+                <div id="empleados-paginacion-top" class="pagination-bar pagination-bar--embedded" data-pagination="empleados" hidden></div>
+              </div>
               <div id="tabla-empleados" class="table-wrap" data-testid="tabla-empleados" hidden>
                 <table aria-label="Empleados disponibles">
                   <thead>
@@ -536,8 +570,49 @@
                   <p>Registro único de los productos del catálogo y sus versiones vigentes.</p>
                 </div>
               </div>
+              <div class="table-toolbar">
+                <form id="form-buscar-catalogo" class="toolbar-form" data-testid="form-buscar-catalogo" novalidate>
+                  <div class="toolbar-grid">
+                    <div class="form-field">
+                      <label class="field-label" for="catalogo-versiones">Versiones</label>
+                      <select id="catalogo-versiones" data-testid="select-versiones-catalogo">
+                        <option value="">Todos</option>
+                        <option value="con">Con versiones vigentes</option>
+                        <option value="sin">Sin versiones</option>
+                      </select>
+                    </div>
+                    <div class="form-field">
+                      <label class="field-label" for="catalogo-orden">Ordenar por</label>
+                      <select id="catalogo-orden" data-testid="select-orden-catalogo">
+                        <option value="codigo">Código</option>
+                        <option value="nombre">Nombre alfabéticamente</option>
+                        <option value="versiones">Cantidad de versiones</option>
+                      </select>
+                    </div>
+                    <div class="form-field toolbar-grid__dir">
+                      <span class="field-label">Dirección</span>
+                      <button id="catalogo-direccion" class="dir-toggle" type="button" data-direction="asc" data-testid="toggle-direccion-catalogo" aria-label="Cambiar dirección de ordenamiento" title="Invertir orden">
+                        <svg class="dir-toggle__icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+                          <path d="M3 3v5h5"/>
+                          <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/>
+                          <path d="M16 16h5v5"/>
+                        </svg>
+                        <span class="dir-toggle__text">Ascendente</span>
+                      </button>
+                    </div>
+                    <div class="form-field toolbar-grid__search">
+                      <label class="field-label" for="catalogo-texto">Buscar por código, nombre, descripción o versión</label>
+                      <div class="search-row">
+                        <input id="catalogo-texto" type="search" maxlength="150" placeholder="Ej. Spring, CRM, v1.0" data-testid="input-buscar-catalogo" />
+                        <button id="buscar-catalogo" class="button button--dark" type="submit" data-testid="buscar-catalogo">Buscar</button>
+                      </div>
+                    </div>
+                  </div>
+                </form>
+                <div id="catalogo-paginacion-top" class="pagination-bar pagination-bar--embedded" data-pagination="catalogo" hidden></div>
+              </div>
               <p id="estado-catalogo" class="status-banner status-banner--before-table loading" data-testid="estado-catalogo" role="status" aria-live="polite" hidden></p>
-              <div id="catalogo-paginacion-top" class="pagination-bar" data-pagination="catalogo" hidden></div>
               <div id="tabla-catalogo" class="table-wrap" data-testid="tabla-catalogo" hidden>
                 <table aria-label="Catálogo de productos">
                   <thead>

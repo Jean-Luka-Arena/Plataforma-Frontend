@@ -843,11 +843,19 @@ html[data-theme="dark"] .button--dark:hover:not(:disabled) {
   gap: 14px;
 }
 
+.table-toolbar[hidden] {
+  display: none;
+}
+
 .toolbar-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 152px;
   gap: 12px 14px;
   align-items: end;
+}
+
+.toolbar-grid--two {
+  grid-template-columns: minmax(0, 1fr) 152px;
 }
 
 .toolbar-grid__search {

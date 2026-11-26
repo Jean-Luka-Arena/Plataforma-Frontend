@@ -224,12 +224,49 @@ async function getEmpleados() {
   return empleados;
 }
 
-function renderEmpleados(empleados, body, tabla, estado, paginator) {
-  if (empleados.length === 0) {
+function actualizarBotonDireccion(boton, dir) {
+  if (!boton) return;
+  boton.dataset.direction = dir;
+  const textEl = boton.querySelector(".dir-toggle__text");
+  if (textEl) textEl.textContent = dir === "asc" ? "Ascendente" : "Descendente";
+}
+
+function filtrarYOrdenarEmpleados(empleados, { texto = "", criterio = "legajo", direccion = "asc" } = {}) {
+  const q = texto.trim().toLowerCase();
+  const filtrados = q
+    ? empleados.filter((e) =>
+      String(e.legajo || "").toLowerCase().includes(q)
+      || String(e.nombre || "").toLowerCase().includes(q)
+    )
+    : [...empleados];
+
+  const factor = direccion === "asc" ? 1 : -1;
+  return filtrados.sort((a, b) => {
+    let cmp = 0;
+    if (criterio === "nombre") {
+      cmp = String(a.nombre || "").localeCompare(String(b.nombre || ""), "es", { sensitivity: "base" });
+    } else if (criterio === "costo") {
+      cmp = (Number(a.costoHora) || 0) - (Number(b.costoHora) || 0);
+    } else {
+      cmp = String(a.legajo || "").localeCompare(String(b.legajo || ""), "es", { numeric: true, sensitivity: "base" });
+    }
+    return cmp * factor;
+  });
+}
+
+function renderEmpleados(empleados, body, tabla, estado, paginator, { totalOriginal = empleados.length } = {}) {
+  if (totalOriginal === 0) {
     body.innerHTML = "";
     tabla.hidden = true;
     paginator?.hide();
     setBannerState(estado, "No hay empleados disponibles.", "info", { beforeTable: true });
+    return;
+  }
+  if (empleados.length === 0) {
+    body.innerHTML = "";
+    tabla.hidden = true;
+    paginator?.hide();
+    setBannerState(estado, "No hay empleados que cumplan la búsqueda.", "info", { beforeTable: true });
     return;
   }
   paginator?.update(empleados.length);
@@ -748,9 +785,25 @@ document.addEventListener("DOMContentLoaded", () => {
   // ---------- Espacio 06: Empleados ----------
   const cargarEmpleados = document.getElementById("cargar-empleados");
   const estadoEmpleados = document.getElementById("estado-empleados");
+  const empleadosToolbar = document.getElementById("empleados-toolbar");
+  const formBuscarEmpleados = document.getElementById("form-buscar-empleados");
+  const ordenEmpleados = document.getElementById("empleados-orden");
+  const direccionEmpleados = document.getElementById("empleados-direccion");
+  const textoEmpleados = document.getElementById("empleados-texto");
   const tablaEmpleados = document.getElementById("tabla-empleados");
   const empleadosBody = document.getElementById("empleados-body");
   let listaEmpleados = [];
+
+  function aplicarVistaEmpleados() {
+    const procesados = filtrarYOrdenarEmpleados(listaEmpleados, {
+      texto: textoEmpleados?.value || "",
+      criterio: ordenEmpleados?.value || "legajo",
+      direccion: direccionEmpleados?.dataset.direction || "asc"
+    });
+    renderEmpleados(procesados, empleadosBody, tablaEmpleados, estadoEmpleados, paginacionEmpleados, {
+      totalOriginal: listaEmpleados.length
+    });
+  }
 
   const paginacionEmpleados = createPagination({
     name: "empleados",
@@ -758,7 +811,30 @@ document.addEventListener("DOMContentLoaded", () => {
     bottomEl: document.getElementById("empleados-paginacion-bottom"),
     initialSize: 10,
     allLabel: "todos",
-    onChange: () => renderEmpleados(listaEmpleados, empleadosBody, tablaEmpleados, estadoEmpleados, paginacionEmpleados)
+    onChange: () => aplicarVistaEmpleados()
+  });
+
+  formBuscarEmpleados?.addEventListener("submit", (event) => {
+    event.preventDefault();
+    paginacionEmpleados.setPage(0);
+    aplicarVistaEmpleados();
+  });
+
+  textoEmpleados?.addEventListener("input", () => {
+    paginacionEmpleados.setPage(0);
+    aplicarVistaEmpleados();
+  });
+
+  ordenEmpleados?.addEventListener("change", () => {
+    actualizarBotonDireccion(direccionEmpleados, ordenEmpleados.value === "costo" ? "desc" : "asc");
+    paginacionEmpleados.setPage(0);
+    aplicarVistaEmpleados();
+  });
+
+  direccionEmpleados?.addEventListener("click", () => {
+    const next = direccionEmpleados.dataset.direction === "asc" ? "desc" : "asc";
+    actualizarBotonDireccion(direccionEmpleados, next);
+    aplicarVistaEmpleados();
   });
 
   cargarEmpleados?.addEventListener("click", async () => {
@@ -766,10 +842,12 @@ document.addEventListener("DOMContentLoaded", () => {
     setBannerState(estadoEmpleados, "Consultando empleados…", "loading", { beforeTable: true });
     try {
       listaEmpleados = await getEmpleados();
+      if (empleadosToolbar) empleadosToolbar.hidden = listaEmpleados.length === 0;
       paginacionEmpleados.setPage(0);
-      renderEmpleados(listaEmpleados, empleadosBody, tablaEmpleados, estadoEmpleados, paginacionEmpleados);
+      aplicarVistaEmpleados();
     } catch (error) {
       listaEmpleados = [];
+      if (empleadosToolbar) empleadosToolbar.hidden = true;
       empleadosBody.innerHTML = "";
       tablaEmpleados.hidden = true;
       paginacionEmpleados.hide();
@@ -912,6 +990,12 @@ function ordenarIdeas(ideas, criterio, direccion) {
     let cmp = 0;
     if (criterio === "votos") {
       cmp = (Number(a.votos) || 0) - (Number(b.votos) || 0);
+    } else if (criterio === "votada") {
+      cmp = (a.votadaPorMi ? 1 : 0) - (b.votadaPorMi ? 1 : 0);
+      if (cmp !== 0) return cmp * factor;
+      const votosDiff = (Number(b.votos) || 0) - (Number(a.votos) || 0);
+      if (votosDiff !== 0) return votosDiff;
+      return (Number(a.codigo) || 0) - (Number(b.codigo) || 0);
     } else if (criterio === "creacion") {
       const fechaA = a.fechaPublicacion || a.fechaCreacion || a.creadaEn || a.createdAt;
       const fechaB = b.fechaPublicacion || b.fechaCreacion || b.creadaEn || b.createdAt;
@@ -977,12 +1061,36 @@ function iniciarPortalIdeas() {
       </tr>`).join("");
   }
 
+  const IDEAS_CACHE_PREFIX = "psa_ideas_cache_v1_";
+
+  function cacheKeyIdeas() {
+    if (texto.value.trim() || producto.value || paginacion.page !== 0) return null;
+    return `${IDEAS_CACHE_PREFIX}${usuario.value}`;
+  }
+
   async function listar({ desdeAccion = false } = {}) {
+    const cacheKey = cacheKeyIdeas();
+    let tieneCache = false;
+    if (!desdeAccion && cacheKey) {
+      try {
+        const cached = JSON.parse(sessionStorage.getItem(cacheKey) || "null");
+        if (cached && Array.isArray(cached.contenido) && cached.contenido.length > 0) {
+          ultimaPaginaContenido = cached.contenido;
+          renderizarFilas();
+          tabla.hidden = false;
+          paginacion.update(cached.total);
+          tieneCache = true;
+        }
+      } catch {
+        // Ignorar errores de caché
+      }
+    }
+
     if (desdeAccion && botonBuscar) {
       botonBuscar.disabled = true;
       botonBuscar.textContent = "Buscando…";
     }
-    if (!tabla.hidden) tabla.classList.add("is-loading");
+    if (!tabla.hidden && !tieneCache) tabla.classList.add("is-loading");
     const parametros = new URLSearchParams({
       pagina: String(paginacion.page),
       tamanio: String(paginacion.size)
@@ -992,6 +1100,9 @@ function iniciarPortalIdeas() {
     try {
       const resultado = await apiProductos(`api/ideas?${parametros}`, { usuario: usuario.value });
       ultimaPaginaContenido = Array.isArray(resultado.contenido) ? resultado.contenido : [];
+      if (cacheKey) {
+        try { sessionStorage.setItem(cacheKey, JSON.stringify({ contenido: ultimaPaginaContenido, total: resultado.total })); } catch {}
+      }
       renderizarFilas();
       tabla.hidden = ultimaPaginaContenido.length === 0;
       paginacion.update(resultado.total);
@@ -1008,10 +1119,12 @@ function iniciarPortalIdeas() {
         );
       }
     } catch (error) {
-      ultimaPaginaContenido = [];
-      cuerpo.innerHTML = "";
-      tabla.hidden = true;
-      paginacion.hide();
+      if (!tieneCache) {
+        ultimaPaginaContenido = [];
+        cuerpo.innerHTML = "";
+        tabla.hidden = true;
+        paginacion.hide();
+      }
       mostrarEstadoProductos(estado, `No se pudieron cargar las ideas: ${error.message}`, "error", true);
     } finally {
       tabla.classList.remove("is-loading");
@@ -1135,6 +1248,11 @@ function iniciarPublicarIdea() {
 function iniciarCatalogo() {
   const MAX_VERSIONES_VISIBLES = 4;
   const estado = document.getElementById("estado-catalogo");
+  const formulario = document.getElementById("form-buscar-catalogo");
+  const filtroVersiones = document.getElementById("catalogo-versiones");
+  const orden = document.getElementById("catalogo-orden");
+  const direccion = document.getElementById("catalogo-direccion");
+  const texto = document.getElementById("catalogo-texto");
   const tabla = document.getElementById("tabla-catalogo");
   const cuerpo = document.getElementById("catalogo-body");
   const versionesExpandidas = new Set();
@@ -1149,8 +1267,42 @@ function iniciarCatalogo() {
     onChange: () => renderizarPagina()
   });
 
+  function versionesVigentesDe(producto) {
+    return (producto.versiones || []).filter((v) => v.estado === "vigente").map((v) => v.numero);
+  }
+
+  function filtrarYOrdenarProductos() {
+    const q = (texto?.value || "").trim().toLowerCase();
+    const modoVersiones = filtroVersiones?.value || "";
+    const filtrados = listaProductos.filter((p) => {
+      const vigentes = versionesVigentesDe(p);
+      if (modoVersiones === "con" && vigentes.length === 0) return false;
+      if (modoVersiones === "sin" && vigentes.length > 0) return false;
+      if (!q) return true;
+      return String(p.codigo || "").toLowerCase().includes(q)
+        || String(p.nombre || "").toLowerCase().includes(q)
+        || String(p.descripcion || "").toLowerCase().includes(q)
+        || vigentes.some((v) => String(v).toLowerCase().includes(q));
+    });
+
+    const criterio = orden?.value || "codigo";
+    const factor = (direccion?.dataset.direction || "asc") === "asc" ? 1 : -1;
+    return filtrados.sort((a, b) => {
+      let cmp = 0;
+      if (criterio === "nombre") {
+        cmp = String(a.nombre || "").localeCompare(String(b.nombre || ""), "es", { sensitivity: "base" });
+      } else if (criterio === "versiones") {
+        cmp = versionesVigentesDe(a).length - versionesVigentesDe(b).length;
+      } else {
+        cmp = (Number(a.codigo) || 0) - (Number(b.codigo) || 0);
+      }
+      if (cmp === 0) cmp = (Number(a.codigo) || 0) - (Number(b.codigo) || 0);
+      return cmp * factor;
+    });
+  }
+
   function renderizarVersiones(producto) {
-    const vigentes = producto.versiones.filter((v) => v.estado === "vigente").map((v) => v.numero);
+    const vigentes = versionesVigentesDe(producto);
     if (vigentes.length === 0) return '<span class="badge badge--neutral">Sin versiones</span>';
 
     const clave = String(producto.codigo);
@@ -1181,8 +1333,9 @@ function iniciarCatalogo() {
   }
 
   function renderizarPagina() {
-    paginacion.update(listaProductos.length);
-    const visibles = listaProductos.slice(
+    const procesados = filtrarYOrdenarProductos();
+    paginacion.update(procesados.length);
+    const visibles = procesados.slice(
       paginacion.page * paginacion.size,
       (paginacion.page + 1) * paginacion.size
     );
@@ -1193,19 +1346,49 @@ function iniciarCatalogo() {
         <td>${escapeHtml(p.descripcion)}</td>
         <td>${renderizarVersiones(p)}</td>
       </tr>`).join("");
-    tabla.hidden = listaProductos.length === 0;
+    tabla.hidden = procesados.length === 0;
     if (listaProductos.length === 0) {
       mostrarEstadoProductos(estado, "Todavía no hay productos en el catálogo.", "cargando", true, false);
+    } else if (procesados.length === 0) {
+      mostrarEstadoProductos(estado, "No hay productos que cumplan la búsqueda.", "cargando", true, false);
     } else {
       mostrarEstadoProductos(
         estado,
-        `${listaProductos.length} producto${listaProductos.length === 1 ? "" : "s"} en el catálogo.`,
+        `${procesados.length} producto${procesados.length === 1 ? "" : "s"} en el catálogo.`,
         "ok",
         true,
         true
       );
     }
   }
+
+  formulario?.addEventListener("submit", (evento) => {
+    evento.preventDefault();
+    paginacion.setPage(0);
+    renderizarPagina();
+  });
+
+  texto?.addEventListener("input", () => {
+    paginacion.setPage(0);
+    renderizarPagina();
+  });
+
+  filtroVersiones?.addEventListener("change", () => {
+    paginacion.setPage(0);
+    renderizarPagina();
+  });
+
+  orden?.addEventListener("change", () => {
+    actualizarBotonDireccion(direccion, orden.value === "versiones" ? "desc" : "asc");
+    paginacion.setPage(0);
+    renderizarPagina();
+  });
+
+  direccion?.addEventListener("click", () => {
+    const next = direccion.dataset.direction === "asc" ? "desc" : "asc";
+    actualizarBotonDireccion(direccion, next);
+    renderizarPagina();
+  });
 
   cuerpo.addEventListener("click", (evento) => {
     const boton = evento.target.closest("[data-toggle-versiones]");
