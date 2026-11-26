@@ -8,7 +8,7 @@
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <link rel="stylesheet" href="./styles.css" />
     <script>
-      const espacios = ["portal-ideas", "idea", "pedir-proyecto", "proyectos", "tareas", "empleados"];
+      const espacios = ["portal-ideas", "idea", "pedir-proyecto", "proyectos", "tareas", "empleados", "catalogo"];
       const espacio = new URLSearchParams(location.search).get("espacio");
       if (espacios.includes(espacio)) document.documentElement.dataset.espacio = espacio;
     </script>
@@ -33,7 +33,7 @@
         <aside class="sidebar" aria-label="Panel de módulos">
           <div class="sidebar__header">
             <p class="eyebrow">MÓDULOS</p>
-            <p>Recorré las seis vistas de la plataforma.</p>
+            <p>Recorré las siete vistas de la plataforma.</p>
           </div>
           <nav class="sidebar__nav" aria-label="Módulos de la plataforma">
             <a class="sidebar__link" href="?espacio=portal-ideas" data-view-target="portal-ideas" data-testid="nav-portal-ideas" aria-controls="portal-ideas"><span class="sidebar__index" aria-hidden="true">01</span><span>Portal de ideas</span></a>
@@ -42,8 +42,9 @@
             <a class="sidebar__link" href="?espacio=proyectos" data-view-target="proyectos" data-testid="nav-proyectos" aria-controls="proyectos"><span class="sidebar__index" aria-hidden="true">04</span><span>Proyectos</span></a>
             <a class="sidebar__link" href="?espacio=tareas" data-view-target="tareas" data-testid="nav-tareas" aria-controls="tareas"><span class="sidebar__index" aria-hidden="true">05</span><span>Tareas</span></a>
             <a class="sidebar__link" href="?espacio=empleados" data-view-target="empleados" data-testid="nav-empleados" aria-controls="empleados"><span class="sidebar__index" aria-hidden="true">06</span><span>Empleados</span></a>
+            <a class="sidebar__link" href="?espacio=catalogo" data-view-target="catalogo" data-testid="nav-catalogo" aria-controls="catalogo"><span class="sidebar__index" aria-hidden="true">07</span><span>Catálogo de productos</span></a>
           </nav>
-          <p class="sidebar__note">Vistas preliminares: todavía no hay operaciones conectadas a los backends.</p>
+          <p class="sidebar__note">Portal de ideas, Idea y Catálogo usan el backend del Squad 9; Pedir proyecto y Empleados, el del Squad 7.</p>
           <div class="sidebar__resizer" role="separator" aria-orientation="vertical" aria-label="Ancho del menú lateral" aria-valuemin="140" aria-valuemax="380" aria-valuenow="180" tabindex="0" data-testid="sidebar-resizer"></div>
         </aside>
 
@@ -96,10 +97,79 @@
 
           <section class="view space" id="portal-ideas" data-view="portal-ideas" data-testid="espacio-portal-ideas" aria-labelledby="portal-ideas-title" tabindex="-1">
             <header class="space__header"><p class="eyebrow">ESPACIO 01 · PORTAL DE IDEAS</p><h2 id="portal-ideas-title">Portal de ideas</h2></header>
+            <div class="panel">
+              <div class="panel__header">
+                <div><h3>Ideas de funcionalidades</h3><p>Ordenadas por votos. Solo los usuarios de un cliente pueden ver y votar ideas.</p></div>
+                <a class="button button--dark" href="?espacio=idea" data-testid="ir-publicar-idea">Publicar idea</a>
+              </div>
+              <form id="form-buscar-ideas" class="project-form" data-testid="form-buscar-ideas" novalidate>
+                <div class="form-grid">
+                  <div class="form-field">
+                    <label class="field-label" for="ideas-usuario">Usuario que opera</label>
+                    <select id="ideas-usuario" data-testid="select-usuario-ideas"></select>
+                  </div>
+                  <div class="form-field">
+                    <label class="field-label" for="ideas-producto">Producto</label>
+                    <select id="ideas-producto" data-testid="select-producto-ideas"><option value="">Todos los productos</option></select>
+                  </div>
+                  <div class="form-field form-field--full">
+                    <label class="field-label" for="ideas-texto">Buscar en el título o la descripción</label>
+                    <input id="ideas-texto" type="search" maxlength="150" placeholder="Ej. Excel" data-testid="input-buscar-ideas" />
+                  </div>
+                </div>
+                <div class="form-actions">
+                  <button id="buscar-ideas" class="button button--dark" type="submit" data-testid="buscar-ideas">Buscar</button>
+                </div>
+              </form>
+              <p id="estado-ideas" class="loading" data-testid="estado-ideas" role="status" aria-live="polite">Consultando las ideas del Squad 9…</p>
+              <div id="tabla-ideas" class="table-wrap" data-testid="tabla-ideas" hidden>
+                <table aria-label="Ideas publicadas">
+                  <thead><tr><th scope="col">Votos</th><th scope="col">Idea</th><th scope="col">Producto</th><th scope="col">Cuatrimestre</th><th scope="col">Acción</th></tr></thead>
+                  <tbody id="ideas-body" data-testid="ideas-body"></tbody>
+                </table>
+              </div>
+              <div class="form-actions">
+                <button id="ideas-anterior" class="button button--outline" type="button" data-testid="ideas-anterior" hidden>Página anterior</button>
+                <button id="ideas-siguiente" class="button button--outline" type="button" data-testid="ideas-siguiente" hidden>Página siguiente</button>
+              </div>
+            </div>
           </section>
 
           <section class="view space" id="idea" data-view="idea" data-testid="espacio-idea" aria-labelledby="idea-title" tabindex="-1">
             <header class="space__header"><p class="eyebrow">ESPACIO 02 · IDEA</p><h2 id="idea-title">Idea</h2></header>
+            <div class="panel">
+              <div class="panel__header">
+                <div><h3>Publicar una idea</h3><p>La idea queda a nombre del cliente del usuario, publicada y con 0 votos. Será visible para todos los clientes.</p></div>
+              </div>
+              <form id="form-publicar-idea" class="project-form" data-testid="form-publicar-idea" novalidate>
+                <div class="form-grid">
+                  <div class="form-field">
+                    <label class="field-label" for="idea-usuario">Usuario que opera</label>
+                    <select id="idea-usuario" data-testid="select-usuario-idea"></select>
+                  </div>
+                  <div class="form-field">
+                    <label class="field-label" for="idea-cliente">Cliente (detectado automáticamente)</label>
+                    <input id="idea-cliente" type="text" readonly data-testid="idea-cliente" />
+                  </div>
+                  <div class="form-field form-field--full">
+                    <label class="field-label" for="idea-producto">Producto *</label>
+                    <select id="idea-producto" data-testid="select-producto-idea"><option value="">Elegí un producto</option></select>
+                  </div>
+                  <div class="form-field form-field--full">
+                    <label class="field-label" for="idea-titulo">Título de la idea *</label>
+                    <input id="idea-titulo" type="text" maxlength="150" placeholder="Ej. Exportar reportes a Excel" data-testid="input-idea-titulo" />
+                  </div>
+                  <div class="form-field form-field--full">
+                    <label class="field-label" for="idea-descripcion">Descripción</label>
+                    <textarea id="idea-descripcion" rows="4" maxlength="2000" placeholder="Describí la funcionalidad que necesitás" data-testid="input-idea-descripcion"></textarea>
+                  </div>
+                </div>
+                <div class="form-actions">
+                  <button id="publicar-idea" class="button button--dark" type="submit" data-testid="publicar-idea">Publicar idea</button>
+                </div>
+              </form>
+              <p id="estado-idea" class="loading" data-testid="estado-idea" role="status" aria-live="polite">Completá el producto y el título para publicar la idea en el Squad 9.</p>
+            </div>
           </section>
 
           <section class="view space" id="pedir-proyecto" data-view="pedir-proyecto" data-testid="espacio-pedir-proyecto" aria-labelledby="pedir-proyecto-title" tabindex="-1">
@@ -182,6 +252,76 @@
                   <tbody id="empleados-body" data-testid="empleados-body"></tbody>
                 </table>
               </div>
+            </div>
+          </section>
+
+          <section class="view space" id="catalogo" data-view="catalogo" data-testid="espacio-catalogo" aria-labelledby="catalogo-title" tabindex="-1">
+            <header class="space__header"><p class="eyebrow">ESPACIO 07 · CATÁLOGO DE PRODUCTOS</p><h2 id="catalogo-title">Catálogo de productos</h2></header>
+            <div class="panel">
+              <div class="panel__header">
+                <div><h3>Productos y versiones</h3><p>Registro único de los productos del catálogo y sus versiones vigentes.</p></div>
+              </div>
+              <p id="estado-catalogo" class="loading" data-testid="estado-catalogo" role="status" aria-live="polite">Consultando el catálogo del Squad 9…</p>
+              <div id="tabla-catalogo" class="table-wrap" data-testid="tabla-catalogo" hidden>
+                <table aria-label="Catálogo de productos">
+                  <thead><tr><th scope="col">Código</th><th scope="col">Producto</th><th scope="col">Descripción</th><th scope="col">Versiones vigentes</th></tr></thead>
+                  <tbody id="catalogo-body" data-testid="catalogo-body"></tbody>
+                </table>
+              </div>
+            </div>
+            <div class="panel">
+              <div class="panel__header">
+                <div><h3>Alta de producto</h3><p>El nombre debe ser único. El producto nace activo y sin versiones.</p></div>
+              </div>
+              <form id="form-alta-producto" class="project-form" data-testid="form-alta-producto" novalidate>
+                <div class="form-grid">
+                  <div class="form-field form-field--full">
+                    <label class="field-label" for="producto-nombre">Nombre del producto *</label>
+                    <input id="producto-nombre" type="text" maxlength="100" placeholder="Ej. PSA Business Analytics" data-testid="input-producto-nombre" />
+                  </div>
+                  <div class="form-field form-field--full">
+                    <label class="field-label" for="producto-descripcion">Descripción *</label>
+                    <textarea id="producto-descripcion" rows="3" maxlength="1000" placeholder="Para qué sirve el producto" data-testid="input-producto-descripcion"></textarea>
+                  </div>
+                </div>
+                <div class="form-actions">
+                  <button id="crear-producto" class="button button--dark" type="submit" data-testid="crear-producto">Crear producto</button>
+                </div>
+              </form>
+              <p id="estado-alta-producto" class="loading" data-testid="estado-alta-producto" role="status" aria-live="polite">Completá el nombre y la descripción.</p>
+            </div>
+            <div class="panel">
+              <div class="panel__header">
+                <div><h3>Alta de versión</h3><p>El número es de formato libre (v2.0, 2026.1, Season 1) y único dentro del producto.</p></div>
+              </div>
+              <form id="form-alta-version" class="project-form" data-testid="form-alta-version" novalidate>
+                <div class="form-grid">
+                  <div class="form-field form-field--full">
+                    <label class="field-label" for="version-producto">Producto *</label>
+                    <select id="version-producto" data-testid="select-producto-version"><option value="">Elegí un producto</option></select>
+                  </div>
+                  <div class="form-field">
+                    <label class="field-label" for="version-numero">Número de versión *</label>
+                    <input id="version-numero" type="text" maxlength="50" placeholder="Ej. v2.0" data-testid="input-version-numero" />
+                  </div>
+                  <div class="form-field">
+                    <label class="field-label" for="version-nombre">Nombre *</label>
+                    <input id="version-nombre" type="text" maxlength="100" placeholder="Ej. Segunda generación" data-testid="input-version-nombre" />
+                  </div>
+                  <div class="form-field">
+                    <label class="field-label" for="version-fecha">Fecha de release</label>
+                    <input id="version-fecha" type="date" data-testid="input-version-fecha" />
+                  </div>
+                  <div class="form-field form-field--full">
+                    <label class="field-label" for="version-descripcion">Descripción *</label>
+                    <textarea id="version-descripcion" rows="3" maxlength="1000" placeholder="Resumen de los cambios" data-testid="input-version-descripcion"></textarea>
+                  </div>
+                </div>
+                <div class="form-actions">
+                  <button id="registrar-version" class="button button--dark" type="submit" data-testid="registrar-version">Registrar versión</button>
+                </div>
+              </form>
+              <p id="estado-alta-version" class="loading" data-testid="estado-alta-version" role="status" aria-live="polite">Elegí el producto y completá el número, el nombre y la descripción.</p>
             </div>
           </section>
         </main>

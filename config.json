@@ -15,8 +15,8 @@
     {
       "id": "squad-9",
       "squad": 9,
-      "module": "Catálogo de Productos",
-      "baseUrl": "https://squad-9.example.com",
+      "module": "Productos",
+      "baseUrl": "https://productos-psa.onrender.com",
       "healthPath": "/api/health",
       "docsPath": "/docs",
       "openapiPath": "/v3/api-docs"

@@ -16,7 +16,7 @@
 .view[hidden]{display:none!important}
 html[data-espacio] #vista-inicio{display:none!important}
 .view.space{display:none}
-html[data-espacio="portal-ideas"] #portal-ideas,html[data-espacio="idea"] #idea,html[data-espacio="pedir-proyecto"] #pedir-proyecto,html[data-espacio="proyectos"] #proyectos,html[data-espacio="tareas"] #tareas,html[data-espacio="empleados"] #empleados{display:block}
+html[data-espacio="portal-ideas"] #portal-ideas,html[data-espacio="idea"] #idea,html[data-espacio="pedir-proyecto"] #pedir-proyecto,html[data-espacio="proyectos"] #proyectos,html[data-espacio="tareas"] #tareas,html[data-espacio="empleados"] #empleados,html[data-espacio="catalogo"] #catalogo{display:block}
 .view .diagnostics{margin:0;border-radius:8px}
 .sidebar{position:sticky;top:0;max-height:100vh;padding:34px 16px 40px 0;border-right:1px solid var(--line)}
 .sidebar__header p:last-child{margin:8px 0 0;color:var(--muted);font-size:12px;line-height:1.5}
@@ -78,3 +78,8 @@ body.is-resizing,body.is-resizing *{cursor:col-resize!important;user-select:none
 .project-summary__grid dt{font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#5c6f61;margin-bottom:3px}
 .project-summary__grid dd{margin:0;font-size:13px;font-weight:600;color:var(--ink);overflow-wrap:anywhere}
 @media(max-width:760px){.panel{padding:16px}.panel__header{flex-direction:column}.table-wrap th,.table-wrap td{padding:9px 10px;white-space:nowrap}.form-grid,.project-summary__grid{grid-template-columns:1fr}}
+
+/* Squad 9 · Productos: textareas y paneles apilados en un mismo espacio */
+.form-field textarea{width:100%;min-width:0;border:1px solid #cdd6cf;border-radius:5px;padding:11px 12px;background:#fff;color:var(--ink);font:13px 'DM Sans',sans-serif;resize:vertical}
+.space .panel + .panel{margin-top:18px}
+.space .button[hidden]{display:none}
