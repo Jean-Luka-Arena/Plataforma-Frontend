@@ -103,7 +103,9 @@ test("@pedir-proyecto valida campos en el cliente y muestra errores del backend 
   await page.goto("/?espacio=pedir-proyecto");
 
   await page.getByTestId("crear-proyecto").click();
-  await expect(page.getByTestId("estado-pedir-proyecto")).toHaveText("Completá el nombre del proyecto.");
+  await expect(page.getByTestId("estado-pedir-proyecto")).toHaveText(
+    "Completá nombre del proyecto, código de cliente, código de producto, versión y fecha de inicio.",
+  );
   expect(solicitudesCount).toBe(0);
 
   await page.getByTestId("input-proyecto-nombre").fill("Proyecto Demo");
