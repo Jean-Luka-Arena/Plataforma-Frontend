@@ -39,16 +39,16 @@ El primer corte demostrable comprende las historias `HU-10`, `HU-11`, `HU-18` y 
 
 | Vista | Ruta | Controles (`data-testid`) | Endpoints consumidos |
 | --- | --- | --- | --- |
-| Portal de ideas | `/?espacio=portal-ideas` | `nav-portal-ideas`, `select-usuario-ideas`, `select-producto-ideas`, `select-orden-ideas`, `toggle-direccion-ideas`, `input-buscar-ideas`, `buscar-ideas`, `tabla-ideas`, `ideas-body`, `votar-idea`, `idea-votada`, `ideas-anterior`, `ideas-siguiente` | `GET /api/productos`, `GET /api/ideas`, `POST /api/ideas/{codigo}/votos` |
+| Portal de ideas | `/?espacio=portal-ideas` | `nav-portal-ideas`, `select-usuario-ideas`, `select-producto-ideas`, `select-orden-ideas`, `toggle-direccion-ideas`, `input-buscar-ideas`, `tabla-ideas`, `ideas-body`, `votar-idea`, `idea-votada`, `ideas-anterior`, `ideas-siguiente` | `GET /api/productos`, `GET /api/ideas`, `POST /api/ideas/{codigo}/votos` |
 | Publicar una idea | `/?espacio=publicar-idea` | `nav-idea`, `select-usuario-idea`, `idea-cliente`, `select-producto-idea`, `input-idea-titulo`, `input-idea-descripcion`, `publicar-idea`, `estado-idea` | `GET /api/usuarios/actual`, `GET /api/productos`, `POST /api/ideas` |
-| Catálogo de productos y versiones | `/?espacio=catalogo` | `nav-catalogo`, `select-versiones-catalogo`, `select-orden-catalogo`, `toggle-direccion-catalogo`, `input-buscar-catalogo`, `buscar-catalogo`, `tabla-catalogo`, `catalogo-body`, `catalogo-anterior`, `catalogo-siguiente` | `GET /api/productos` |
+| Catálogo de productos y versiones | `/?espacio=catalogo` | `nav-catalogo`, `select-versiones-catalogo`, `select-orden-catalogo`, `toggle-direccion-catalogo`, `input-buscar-catalogo`, `tabla-catalogo`, `catalogo-body`, `catalogo-anterior`, `catalogo-siguiente` | `GET /api/productos` |
 | Dar de alta productos y versiones | `/?espacio=alta-catalogo` | `nav-alta-catalogo`, `input-producto-nombre`, `input-producto-descripcion`, `crear-producto`, `estado-alta-producto`, `select-producto-version`, `input-version-numero`, `input-version-nombre`, `input-version-fecha`, `input-version-descripcion`, `registrar-version`, `estado-alta-version` | `GET /api/productos`, `POST /api/productos`, `POST /api/productos/{codigo}/versiones` |
 
 ### Vistas de Squad 7 · Implementaciones
 
 | Vista | Ruta | Controles (`data-testid`) | Endpoints consumidos |
 | --- | --- | --- | --- |
-| Empleados | `/?espacio=empleados` | `nav-empleados`, `cargar-empleados`, `select-orden-empleados`, `toggle-direccion-empleados`, `input-buscar-empleados`, `buscar-empleados`, `tabla-empleados`, `empleados-body`, `estado-empleados`, `empleados-anterior`, `empleados-siguiente` | `GET /api/empleados` |
+| Empleados | `/?espacio=empleados` | `nav-empleados`, `cargar-empleados`, `select-orden-empleados`, `toggle-direccion-empleados`, `input-buscar-empleados`, `tabla-empleados`, `empleados-body`, `estado-empleados`, `empleados-anterior`, `empleados-siguiente` | `GET /api/empleados` |
 | Pedir proyecto | `/?espacio=pedir-proyecto` | `nav-pedir-proyecto`, `input-proyecto-nombre`, `input-proyecto-cliente`, `input-proyecto-producto`, `input-proyecto-version`, `select-proyecto-tipo`, `input-proyecto-fecha-inicio`, `input-proyecto-fecha-fin`, `input-proyecto-modalidad`, `crear-proyecto`, `limpiar-proyecto`, `estado-pedir-proyecto`, `resultado-pedir-proyecto`, `proyecto-creado-codigo` | `POST /api/proyectos` |
 | Proyectos y Tareas | `/?espacio=proyectos`, `/?espacio=tareas` | `nav-proyectos`, `espacio-proyectos`, `nav-tareas`, `espacio-tareas` | Pendiente de integración por Squad 7 (`HU-04`, `HU-05`) |
 
