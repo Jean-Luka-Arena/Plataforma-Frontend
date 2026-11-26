@@ -2,10 +2,43 @@ const CONFIG_URL = "./config.json";
 const HEALTH_INTERVAL_MS = 30000;
 const HEALTH_CACHE_KEY = "psa_health_cache_v1";
 const THEME_STORAGE_KEY = "psa_theme";
+const USER_STORAGE_KEY = "psa_active_user";
+const LAST_PROJECT_KEY = "psa_last_project";
 const EMPLEADOS_PATH = "api/empleados";
 const PROYECTOS_PATH = "api/proyectos";
 const SQUAD_OPERACIONES = 7;
 const PAGE_SIZE_OPTIONS = [10, 20, 50, 100];
+
+const USUARIOS_DEMO = [
+  { codigo: 1, nombre: "Marina Costa", empresa: "Industrias Delta", etiqueta: "Marina Costa · Industrias Delta" },
+  { codigo: 2, nombre: "Julián Ortega", empresa: "Comercial Rioplatense", etiqueta: "Julián Ortega · Comercial Rioplatense" }
+];
+
+function getActiveUserCode() {
+  try {
+    const saved = Number(localStorage.getItem(USER_STORAGE_KEY));
+    if (USUARIOS_DEMO.some((u) => u.codigo === saved)) return saved;
+  } catch {
+    // Ignorar si localStorage no está disponible
+  }
+  return USUARIOS_DEMO[0].codigo;
+}
+
+function getActiveUser() {
+  const code = getActiveUserCode();
+  return USUARIOS_DEMO.find((u) => u.codigo === code) || USUARIOS_DEMO[0];
+}
+
+function setActiveUserCode(codigo) {
+  const num = Number(codigo);
+  if (!USUARIOS_DEMO.some((u) => u.codigo === num)) return;
+  try {
+    localStorage.setItem(USER_STORAGE_KEY, String(num));
+  } catch {
+    // Ignorar si localStorage no está disponible
+  }
+  window.dispatchEvent(new CustomEvent("psa:user-change", { detail: { codigo: num } }));
+}
 
 const PAGINATION_ICONS = {
   first: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 12 12l6 6"/><path d="M6 6v12"/></svg>',
@@ -29,7 +62,7 @@ async function getConfig() {
 async function getBackendUrl(squad, path) {
   const config = await getConfig();
   const backend = config.backends.find((item) => item.squad === squad);
-  if (!backend) throw new Error(`No hay un backend configurado para el Squad ${squad}`);
+  if (!backend) throw new Error("No hay un servicio configurado para este módulo");
   const baseUrl = backend.baseUrl.endsWith("/") ? backend.baseUrl : `${backend.baseUrl}/`;
   return new URL(path.replace(/^\/+/, ""), baseUrl);
 }
@@ -125,11 +158,13 @@ function createPagination({ name, topEl, bottomEl, initialSize = 10, allLabel = 
     return `
       <div class="pagination-bar__left">
         ${sizeControl}
-        <span class="pagination-bar__info">Página ${state.page + 1} de ${pages} · ${state.total} resultado${state.total === 1 ? "" : "s"}</span>
+        <span class="pagination-bar__sep" aria-hidden="true">·</span>
+        <span class="pagination-bar__count">${state.total} resultado${state.total === 1 ? "" : "s"}</span>
       </div>
       <div class="pagination-bar__controls" role="group" aria-label="Navegación de páginas">
         <button type="button" class="page-btn" data-page-action="first" title="Primera página" aria-label="Primera página"${isFirst ? " disabled" : ""}>${PAGINATION_ICONS.first}</button>
         <button type="button" class="page-btn" data-page-action="prev" title="Página anterior" aria-label="Página anterior"${isBottom ? ` data-testid="${escapeHtml(name)}-anterior"` : ""}${isFirst ? " disabled" : ""}>${PAGINATION_ICONS.prev}</button>
+        <span class="pagination-bar__page">Página ${state.page + 1} de ${pages}</span>
         <button type="button" class="page-btn" data-page-action="next" title="Página siguiente" aria-label="Página siguiente"${isBottom ? ` data-testid="${escapeHtml(name)}-siguiente"` : ""}${isLast ? " disabled" : ""}>${PAGINATION_ICONS.next}</button>
         <button type="button" class="page-btn" data-page-action="last" title="Última página" aria-label="Última página"${isLast ? " disabled" : ""}>${PAGINATION_ICONS.last}</button>
       </div>
@@ -217,10 +252,10 @@ async function checkBackends() {
 
 async function getEmpleados() {
   const url = await getBackendUrl(SQUAD_OPERACIONES, EMPLEADOS_PATH);
-  const response = await fetch(url, { mode: "cors", signal: AbortSignal.timeout(5000) });
+  const response = await fetch(url, { mode: "cors", signal: AbortSignal.timeout(20000) });
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
   const empleados = await response.json();
-  if (!Array.isArray(empleados)) throw new Error("La respuesta del Squad 7 no es una lista de empleados");
+  if (!Array.isArray(empleados)) throw new Error("La respuesta del servicio no es una lista de empleados");
   return empleados;
 }
 
@@ -277,15 +312,10 @@ function renderEmpleados(empleados, body, tabla, estado, paginator, { totalOrigi
   body.innerHTML = visibles.map((empleado) => `<tr>
       <td><span class="badge badge--neutral">${escapeHtml(empleado.legajo)}</span></td>
       <td><strong>${escapeHtml(empleado.nombre)}</strong></td>
-      <td class="table-cell--num">${escapeHtml(empleado.costoHora ?? "—")}</td>
+      <td class="table-cell--num">$${escapeHtml(empleado.costoHora ?? "—")}</td>
     </tr>`).join("");
   tabla.hidden = false;
-  setBannerState(
-    estado,
-    `${empleados.length} empleado${empleados.length === 1 ? "" : "s"} cargado${empleados.length === 1 ? "" : "s"}.`,
-    "ok",
-    { beforeTable: true }
-  );
+  setBannerState(estado, "", "ok", { beforeTable: true, hidden: true });
 }
 
 function validarAltaProyecto(formData) {
@@ -310,6 +340,13 @@ function validarAltaProyecto(formData) {
     return {
       valido: false,
       mensaje: formatearFaltantes(completar, elegir, { sufijoCompletar: "del proyecto" })
+    };
+  }
+
+  if (fechaFin && fechaFin < fechaInicio) {
+    return {
+      valido: false,
+      mensaje: "La fecha de fin aproximada no puede ser anterior a la fecha de inicio."
     };
   }
 
@@ -354,7 +391,7 @@ async function crearProyecto(payload) {
 
   const proyecto = await response.json();
   if (!proyecto || typeof proyecto !== "object" || !proyecto.codigo) {
-    throw new Error("La respuesta del Squad 7 no contiene el proyecto creado");
+    throw new Error("La respuesta del servicio no contiene el proyecto creado");
   }
   return proyecto;
 }
@@ -370,7 +407,7 @@ function renderProyectoCreado(proyecto, contenedor, estado) {
     </div>
     <dl class="project-summary__grid">
       <div><dt>Cliente</dt><dd>${escapeHtml(proyecto.clienteCodigo)}</dd></div>
-      <div><dt>Producto / Versión</dt><dd>${escapeHtml(proyecto.productoCodigo)} · v${escapeHtml(proyecto.versionNumero)}</dd></div>
+      <div><dt>Producto / Versión</dt><dd>${escapeHtml(proyecto.productoCodigo)} · ${/^v/i.test(String(proyecto.versionNumero || "")) ? "" : "v"}${escapeHtml(proyecto.versionNumero)}</dd></div>
       <div><dt>Tipo</dt><dd>${escapeHtml(proyecto.tipoImplementacion || "—")}</dd></div>
       <div><dt>Modalidad de cobro</dt><dd>${escapeHtml(proyecto.modalidadCobro || "—")}</dd></div>
       <div><dt>Fecha de inicio</dt><dd>${escapeHtml(proyecto.fechaInicio)}</dd></div>
@@ -385,9 +422,12 @@ document.addEventListener("DOMContentLoaded", () => {
   const services = document.getElementById("backends");
   const updated = document.getElementById("last-updated");
   const refresh = document.getElementById("refresh-button");
-  const summaryDot = document.getElementById("health-summary-dot");
-  const diagnosticsPopover = document.getElementById("diagnostico");
+  const diagnosticsScreen = document.getElementById("diagnostico");
+  const closeDiagnostics = document.getElementById("close-diagnostics");
   const navDiagnostico = document.querySelector('[data-testid="nav-diagnostico"]');
+  const userSwitcherBtn = document.getElementById("user-switcher-btn");
+  const userPopover = document.getElementById("user-popover");
+  const userPopoverList = document.getElementById("user-popover-list");
   const themeToggle = document.getElementById("theme-toggle");
 
   // ---------- Modo oscuro con expansión circular desde la burbuja ----------
@@ -451,32 +491,89 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 
-  // ---------- Popover de Diagnóstico ----------
-  function isDiagnosticsOpen() {
-    return Boolean(diagnosticsPopover?.classList.contains("is-open"));
+  // ---------- Selector de usuario global en el header ----------
+  function isUserPopoverOpen() {
+    return Boolean(userPopover?.classList.contains("is-open"));
   }
 
-  function setDiagnosticsOpen(open) {
-    if (!diagnosticsPopover) return;
-    diagnosticsPopover.classList.toggle("is-open", open);
-    diagnosticsPopover.setAttribute("aria-hidden", String(!open));
-    navDiagnostico?.setAttribute("aria-expanded", String(open));
-    if (open) loadHealth({ silentPanel: true, keepHeader: true });
+  function renderUserPopover() {
+    if (!userPopoverList) return;
+    const active = getActiveUser();
+    if (userSwitcherBtn) {
+      userSwitcherBtn.title = `Usuario activo: ${active.etiqueta}`;
+      userSwitcherBtn.setAttribute("aria-label", `Cambiar usuario activo (${active.nombre})`);
+    }
+    userPopoverList.innerHTML = USUARIOS_DEMO.map((u) => {
+      const selected = u.codigo === active.codigo;
+      return `
+        <button type="button" class="user-option" role="radio" aria-checked="${selected}" data-user-code="${u.codigo}" data-testid="user-option-${u.codigo}">
+          <span class="user-option__info">
+            <strong>${escapeHtml(u.nombre)}</strong>
+            <span>${escapeHtml(u.empresa)}</span>
+          </span>
+          ${selected ? '<span class="user-option__check" aria-hidden="true">✓</span>' : ""}
+        </button>
+      `;
+    }).join("");
   }
 
-  navDiagnostico?.addEventListener("click", () => {
-    setDiagnosticsOpen(!isDiagnosticsOpen());
+  function setUserPopoverOpen(open) {
+    if (!userPopover) return;
+    userPopover.classList.toggle("is-open", open);
+    userPopover.setAttribute("aria-hidden", String(!open));
+    userSwitcherBtn?.setAttribute("aria-expanded", String(open));
+  }
+
+  renderUserPopover();
+  userSwitcherBtn?.addEventListener("click", () => {
+    setUserPopoverOpen(!isUserPopoverOpen());
+  });
+
+  userPopoverList?.addEventListener("click", (event) => {
+    const btn = event.target.closest("[data-user-code]");
+    if (!btn) return;
+    setActiveUserCode(Number(btn.dataset.userCode));
+    renderUserPopover();
+    setUserPopoverOpen(false);
   });
 
   document.addEventListener("click", (event) => {
-    if (!isDiagnosticsOpen()) return;
-    if (diagnosticsPopover.contains(event.target) || navDiagnostico?.contains(event.target)) return;
-    setDiagnosticsOpen(false);
+    if (!isUserPopoverOpen()) return;
+    if (userPopover.contains(event.target) || userSwitcherBtn?.contains(event.target)) return;
+    setUserPopoverOpen(false);
+  });
+
+  // ---------- Pantalla dedicada de Estado del sistema ----------
+  function isDiagnosticsOpen() {
+    return Boolean(diagnosticsScreen?.classList.contains("is-open"));
+  }
+
+  function setDiagnosticsOpen(open, { cleanHash = false } = {}) {
+    if (!diagnosticsScreen) return;
+    diagnosticsScreen.classList.toggle("is-open", open);
+    diagnosticsScreen.setAttribute("aria-hidden", String(!open));
+    navDiagnostico?.setAttribute("aria-expanded", String(open));
+    document.body.style.overflow = open ? "hidden" : "";
+    if (open) {
+      setUserPopoverOpen(false);
+      loadHealth({ silentPanel: false });
+    } else if (cleanHash && location.hash === "#diagnostico") {
+      history.replaceState(null, "", `${location.pathname}${location.search}`);
+    }
+  }
+
+  navDiagnostico?.addEventListener("click", () => {
+    setDiagnosticsOpen(true);
+  });
+
+  closeDiagnostics?.addEventListener("click", () => {
+    setDiagnosticsOpen(false, { cleanHash: true });
   });
 
   document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && isDiagnosticsOpen()) {
-      setDiagnosticsOpen(false);
+    if (event.key === "Escape") {
+      if (isDiagnosticsOpen()) setDiagnosticsOpen(false, { cleanHash: true });
+      else if (isUserPopoverOpen()) setUserPopoverOpen(false);
     }
   });
 
@@ -486,7 +583,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // ---------- Navegación Inicio y Recorrido ----------
   document.querySelector('[data-testid="accion-explorar"]')?.addEventListener("click", () => {
-    document.querySelector("#historias")?.scrollIntoView({ behavior: "smooth" });
+    document.querySelector("#soluciones")?.scrollIntoView({ behavior: "smooth" });
   });
 
   const campoAccion = document.querySelector('[data-testid="campo-accion"]');
@@ -569,7 +666,7 @@ document.addEventListener("DOMContentLoaded", () => {
       }
       return;
     }
-    const targetHash = hash === "#recorrido" || hash === "#historias" ? hash : "#inicio";
+    const targetHash = hash === "#recorrido" || hash === "#soluciones" ? hash : "#inicio";
     setActiveTopbarHash(targetHash, { instant, fadeIn });
   }
 
@@ -583,12 +680,16 @@ document.addEventListener("DOMContentLoaded", () => {
     // Ignorar si sessionStorage no está disponible
   }
 
-  if (!document.documentElement.dataset.espacio && (location.hash === "#recorrido" || location.hash === "#historias")) {
+  if (!document.documentElement.dataset.espacio && (location.hash === "#recorrido" || location.hash === "#soluciones")) {
     scrollSpyLockUntil = Date.now() + 900;
   }
 
   syncTopbarNav({ instant: !shouldFadeIn, fadeIn: shouldFadeIn });
-  window.addEventListener("hashchange", () => syncTopbarNav());
+  window.addEventListener("hashchange", () => {
+    if (location.hash === "#diagnostico") setDiagnosticsOpen(true);
+    else if (isDiagnosticsOpen()) setDiagnosticsOpen(false);
+    syncTopbarNav();
+  });
   window.addEventListener("resize", () => updateNavIndicator({ instant: true }));
 
   document.querySelector(".brand")?.addEventListener("click", () => {
@@ -617,7 +718,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const seccionesInicio = [
       { hash: "#inicio", el: document.getElementById("inicio") },
       { hash: "#recorrido", el: document.getElementById("recorrido") },
-      { hash: "#historias", el: document.getElementById("historias") }
+      { hash: "#soluciones", el: document.getElementById("soluciones") }
     ].filter((item) => item.el);
 
     let scrollTicking = false;
@@ -626,7 +727,7 @@ document.addEventListener("DOMContentLoaded", () => {
       if (Date.now() < scrollSpyLockUntil) return;
       const alFondo = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 40;
       if (alFondo) {
-        setActiveTopbarHash("#historias");
+        setActiveTopbarHash("#soluciones");
         return;
       }
       const lineaReferencia = 180;
@@ -647,41 +748,28 @@ document.addEventListener("DOMContentLoaded", () => {
     }, { passive: true });
   }
 
-  function setSummaryDot(tone) {
-    if (!summaryDot) return;
-    summaryDot.className = `status-dot status-dot--${tone}`;
-  }
-
   // ---------- Healthcheck automático + caché de sesión ----------
-  const SQUAD_DISPLAY = {
-    9: { nombre: "Producto", orden: 1 },
-    7: { nombre: "Implementaciones", orden: 2 }
+  const SERVICIO_DISPLAY = {
+    9: { nombre: "Producto", subtitulo: "Catálogo y Portal de ideas", orden: 1 },
+    7: { nombre: "Implementaciones", subtitulo: "Proyectos, Tareas y Nómina", orden: 2 }
   };
-
-  function summaryToneFromChecks(checks) {
-    if (!Array.isArray(checks) || checks.length === 0) return "error";
-    const okCount = checks.filter((c) => c.ok).length;
-    if (okCount === checks.length) return "ok";
-    if (okCount === 0) return "error";
-    return "warn";
-  }
 
   function renderDiagnosticsPanel(checks) {
     if (services) {
       const ordenados = [...checks].sort((a, b) => {
-        const oa = SQUAD_DISPLAY[a.backend.squad]?.orden ?? 99;
-        const ob = SQUAD_DISPLAY[b.backend.squad]?.orden ?? 99;
+        const oa = SERVICIO_DISPLAY[a.backend.squad]?.orden ?? 99;
+        const ob = SERVICIO_DISPLAY[b.backend.squad]?.orden ?? 99;
         return oa - ob;
       });
-      services.innerHTML = ordenados.map(({ backend, ok, detail }) => {
-        const titulo = SQUAD_DISPLAY[backend.squad]?.nombre || backend.module;
-        const estadoTexto = ok ? "Disponible" : "Caído";
+      services.innerHTML = ordenados.map(({ backend, ok }) => {
+        const info = SERVICIO_DISPLAY[backend.squad] || { nombre: backend.module, subtitulo: "Servicio operativo" };
+        const estadoTexto = ok ? "Disponible" : "No disponible";
         return `
           <article class="service ${ok ? "service--ok" : "service--error"}">
             <span class="status-dot ${ok ? "status-dot--ok" : "status-dot--error"}" aria-hidden="true"></span>
             <div class="service__info">
-              <strong>${escapeHtml(titulo)}</strong>
-              <span class="service__sub">Squad ${escapeHtml(backend.squad)}</span>
+              <strong>${escapeHtml(info.nombre)}</strong>
+              <span class="service__sub">${escapeHtml(info.subtitulo)}</span>
             </div>
             <span class="service__meta">${estadoTexto}</span>
           </article>
@@ -719,18 +807,18 @@ document.addEventListener("DOMContentLoaded", () => {
   function renderDiagnosticsPending(backends) {
     if (!services || !Array.isArray(backends)) return;
     const ordenados = [...backends].sort((a, b) => {
-      const oa = SQUAD_DISPLAY[a.squad]?.orden ?? 99;
-      const ob = SQUAD_DISPLAY[b.squad]?.orden ?? 99;
+      const oa = SERVICIO_DISPLAY[a.squad]?.orden ?? 99;
+      const ob = SERVICIO_DISPLAY[b.squad]?.orden ?? 99;
       return oa - ob;
     });
     services.innerHTML = ordenados.map((backend) => {
-      const titulo = SQUAD_DISPLAY[backend.squad]?.nombre || backend.module;
+      const info = SERVICIO_DISPLAY[backend.squad] || { nombre: backend.module, subtitulo: "Servicio operativo" };
       return `
         <article class="service service--pending">
           <span class="status-dot status-dot--checking" aria-hidden="true"></span>
           <div class="service__info">
-            <strong>${escapeHtml(titulo)}</strong>
-            <span class="service__sub">Squad ${escapeHtml(backend.squad)}</span>
+            <strong>${escapeHtml(info.nombre)}</strong>
+            <span class="service__sub">${escapeHtml(info.subtitulo)}</span>
           </div>
           <span class="service__meta">Consultando…</span>
         </article>
@@ -738,11 +826,8 @@ document.addEventListener("DOMContentLoaded", () => {
     }).join("");
   }
 
-  async function loadHealth({ silentPanel = false, keepHeader = false } = {}) {
+  async function loadHealth({ silentPanel = false } = {}) {
     if (refresh) refresh.disabled = true;
-    if (!keepHeader) {
-      setSummaryDot("pending");
-    }
     try {
       const config = await getConfig();
       if (!silentPanel) {
@@ -750,10 +835,8 @@ document.addEventListener("DOMContentLoaded", () => {
       }
       const checks = await checkBackends();
       writeCachedHealth(checks);
-      setSummaryDot(summaryToneFromChecks(checks));
       renderDiagnosticsPanel(checks);
     } catch (error) {
-      setSummaryDot("error");
       if (services) services.innerHTML = `<p class="service__state--error">${escapeHtml(error.message)}</p>`;
     } finally {
       if (refresh) refresh.disabled = false;
@@ -763,16 +846,13 @@ document.addEventListener("DOMContentLoaded", () => {
   async function initHealth() {
     const cached = readCachedHealth();
     if (cached) {
-      setSummaryDot(summaryToneFromChecks(cached.checks));
       renderDiagnosticsPanel(cached.checks);
-      loadHealth({ silentPanel: true, keepHeader: true });
+      loadHealth({ silentPanel: true });
       return;
     }
-
     try {
       await getConfig();
     } catch {
-      setSummaryDot("error");
       return;
     }
     loadHealth({ silentPanel: false });
@@ -780,16 +860,15 @@ document.addEventListener("DOMContentLoaded", () => {
 
   refresh?.addEventListener("click", () => loadHealth());
 
-  // ---------- Espacio 06: Empleados ----------
-  const cargarEmpleados = document.getElementById("cargar-empleados");
+  // ---------- Empleados (carga automática con caché de sesión) ----------
   const estadoEmpleados = document.getElementById("estado-empleados");
-  const empleadosToolbar = document.getElementById("empleados-toolbar");
   const formBuscarEmpleados = document.getElementById("form-buscar-empleados");
   const ordenEmpleados = document.getElementById("empleados-orden");
   const direccionEmpleados = document.getElementById("empleados-direccion");
   const textoEmpleados = document.getElementById("empleados-texto");
   const tablaEmpleados = document.getElementById("tabla-empleados");
   const empleadosBody = document.getElementById("empleados-body");
+  const EMPLEADOS_CACHE_KEY = "psa_empleados_cache_v1";
   let listaEmpleados = [];
 
   function aplicarVistaEmpleados() {
@@ -835,27 +914,48 @@ document.addEventListener("DOMContentLoaded", () => {
     aplicarVistaEmpleados();
   });
 
-  cargarEmpleados?.addEventListener("click", async () => {
-    cargarEmpleados.disabled = true;
-    setBannerState(estadoEmpleados, "Consultando empleados…", "loading", { beforeTable: true });
+  async function cargarEmpleadosAuto() {
+    let tieneCache = false;
+    try {
+      const cached = JSON.parse(sessionStorage.getItem(EMPLEADOS_CACHE_KEY) || "null");
+      if (Array.isArray(cached) && cached.length > 0) {
+        listaEmpleados = cached;
+        aplicarVistaEmpleados();
+        tieneCache = true;
+      }
+    } catch {
+      // Ignorar errores de caché
+    }
+
+    const slowTimer = tieneCache
+      ? null
+      : setTimeout(() => {
+        setBannerState(estadoEmpleados, "Consultando empleados…", "loading", { beforeTable: true });
+      }, 400);
+
     try {
       listaEmpleados = await getEmpleados();
-      if (empleadosToolbar) empleadosToolbar.hidden = listaEmpleados.length === 0;
+      clearTimeout(slowTimer);
+      try { sessionStorage.setItem(EMPLEADOS_CACHE_KEY, JSON.stringify(listaEmpleados)); } catch {}
       paginacionEmpleados.setPage(0);
       aplicarVistaEmpleados();
     } catch (error) {
-      listaEmpleados = [];
-      if (empleadosToolbar) empleadosToolbar.hidden = true;
-      empleadosBody.innerHTML = "";
-      tablaEmpleados.hidden = true;
-      paginacionEmpleados.hide();
+      clearTimeout(slowTimer);
+      if (!tieneCache) {
+        listaEmpleados = [];
+        empleadosBody.innerHTML = "";
+        tablaEmpleados.hidden = true;
+        paginacionEmpleados.hide();
+      }
       setBannerState(estadoEmpleados, `No se pudieron cargar los empleados: ${error.message}`, "error", { beforeTable: true });
-    } finally {
-      cargarEmpleados.disabled = false;
     }
-  });
+  }
 
-  // ---------- Espacio 03: Pedir proyecto ----------
+  if (document.documentElement.dataset.espacio === "empleados") {
+    cargarEmpleadosAuto();
+  }
+
+  // ---------- Pedir proyecto (con combobox buscable de clientes) ----------
   const formPedirProyecto = document.getElementById("form-pedir-proyecto");
   const botonCrearProyecto = document.getElementById("crear-proyecto");
   const botonLimpiarProyecto = document.getElementById("limpiar-proyecto");
@@ -863,7 +963,129 @@ document.addEventListener("DOMContentLoaded", () => {
   const resultadoPedirProyecto = document.getElementById("resultado-pedir-proyecto");
   const selectProyectoProducto = document.getElementById("proyecto-producto");
   const selectProyectoVersion = document.getElementById("proyecto-version");
-  const selectProyectoCliente = document.getElementById("proyecto-cliente");
+
+  function createSearchableCombobox({ rootId, hiddenId, triggerId, panelId, searchId, listId }) {
+    const root = document.getElementById(rootId);
+    const hidden = document.getElementById(hiddenId);
+    const trigger = document.getElementById(triggerId);
+    const valueEl = trigger?.querySelector(".combobox__value");
+    const panel = document.getElementById(panelId);
+    const search = document.getElementById(searchId);
+    const list = document.getElementById(listId);
+    let options = [];
+    let placeholderText = "Elegí una opción";
+
+    function renderList(query = "") {
+      if (!list) return;
+      const q = query.trim().toLowerCase();
+      const filtered = q
+        ? options.filter((o) => o.label.toLowerCase().includes(q) || o.value.toLowerCase().includes(q))
+        : options;
+
+      if (filtered.length === 0) {
+        list.innerHTML = `<li class="combobox__empty">${options.length === 0 ? "No hay clientes disponibles para esta versión." : "No se encontraron clientes."}</li>`;
+        return;
+      }
+
+      const currentVal = hidden?.value || "";
+      list.innerHTML = filtered.map((o) => `
+        <li role="presentation">
+          <button type="button" class="combobox__option" role="option" aria-selected="${o.value === currentVal}" data-combo-value="${escapeHtml(o.value)}" data-combo-label="${escapeHtml(o.label)}">
+            <span>${escapeHtml(o.label)}</span>
+          </button>
+        </li>
+      `).join("");
+    }
+
+    function open() {
+      if (!panel || trigger?.disabled) return;
+      panel.hidden = false;
+      trigger.setAttribute("aria-expanded", "true");
+      if (search) {
+        search.value = "";
+        renderList("");
+        requestAnimationFrame(() => search.focus());
+      }
+    }
+
+    function close() {
+      if (!panel || panel.hidden) return;
+      panel.hidden = true;
+      trigger?.setAttribute("aria-expanded", "false");
+    }
+
+    function select(val, label) {
+      if (hidden) hidden.value = val;
+      if (valueEl) {
+        valueEl.textContent = val ? label : placeholderText;
+        valueEl.classList.toggle("is-placeholder", !val);
+      }
+      close();
+    }
+
+    function setDisabled(disabled, placeholder) {
+      placeholderText = placeholder;
+      options = [];
+      if (hidden) hidden.value = "";
+      if (root) root.dataset.disabled = String(disabled);
+      if (trigger) trigger.disabled = disabled;
+      if (valueEl) {
+        valueEl.textContent = placeholder;
+        valueEl.classList.add("is-placeholder");
+      }
+      close();
+    }
+
+    function setOptions(items, placeholder) {
+      placeholderText = placeholder;
+      options = items;
+      if (hidden) hidden.value = "";
+      if (root) root.dataset.disabled = "false";
+      if (trigger) trigger.disabled = false;
+      if (valueEl) {
+        valueEl.textContent = placeholder;
+        valueEl.classList.add("is-placeholder");
+      }
+      renderList("");
+    }
+
+    trigger?.addEventListener("click", () => {
+      if (panel?.hidden) open();
+      else close();
+    });
+
+    search?.addEventListener("input", () => renderList(search.value));
+    search?.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        close();
+        trigger?.focus();
+      }
+    });
+
+    list?.addEventListener("click", (event) => {
+      const btn = event.target.closest("[data-combo-value]");
+      if (!btn) return;
+      select(btn.dataset.comboValue, btn.dataset.comboLabel);
+    });
+
+    document.addEventListener("click", (event) => {
+      if (panel && !panel.hidden && root && !root.contains(event.target)) {
+        close();
+      }
+    });
+
+    return { setDisabled, setOptions, reset: (placeholder) => setDisabled(true, placeholder) };
+  }
+
+  const comboProyectoCliente = createSearchableCombobox({
+    rootId: "proyecto-cliente-combo",
+    hiddenId: "proyecto-cliente",
+    triggerId: "proyecto-cliente-trigger",
+    panelId: "proyecto-cliente-panel",
+    searchId: "proyecto-cliente-search",
+    listId: "proyecto-cliente-list"
+  });
 
   async function cargarProductosParaProyecto() {
     if (!selectProyectoProducto) return;
@@ -872,14 +1094,13 @@ document.addEventListener("DOMContentLoaded", () => {
       selectProyectoProducto.innerHTML = opcionesProductos(productos, "Elegí un producto");
     } catch (error) {
       selectProyectoProducto.innerHTML = '<option value="">No se pudieron cargar productos</option>';
-      setBannerState(estadoPedirProyecto, `No se pudieron cargar los productos del Squad 9: ${error.message}`, "error");
+      setBannerState(estadoPedirProyecto, `No se pudieron cargar los productos: ${error.message}`, "error");
     }
   }
 
   selectProyectoProducto?.addEventListener("change", async () => {
     const prodCod = selectProyectoProducto.value;
-    selectProyectoCliente.innerHTML = '<option value="">Elegí primero una versión</option>';
-    selectProyectoCliente.disabled = true;
+    comboProyectoCliente.setDisabled(true, "Elegí primero una versión");
 
     if (!prodCod) {
       selectProyectoVersion.innerHTML = '<option value="">Elegí primero un producto</option>';
@@ -907,26 +1128,21 @@ document.addEventListener("DOMContentLoaded", () => {
     const verNum = selectProyectoVersion.value;
 
     if (!prodCod || !verNum) {
-      selectProyectoCliente.innerHTML = '<option value="">Elegí primero una versión</option>';
-      selectProyectoCliente.disabled = true;
+      comboProyectoCliente.setDisabled(true, "Elegí primero una versión");
       return;
     }
 
-    selectProyectoCliente.disabled = true;
-    selectProyectoCliente.innerHTML = '<option value="">Cargando clientes…</option>';
+    comboProyectoCliente.setDisabled(true, "Cargando clientes…");
     try {
       const clientes = await apiProductos(`api/productos/${encodeURIComponent(prodCod)}/versiones/${encodeURIComponent(verNum)}/clientes`);
-      const lista = Array.isArray(clientes) ? clientes : [];
-      selectProyectoCliente.innerHTML = '<option value="">Elegí un cliente</option>' + lista
-        .map((c) => {
-          const cod = c.codigo ?? c.clienteCodigo ?? c.id;
-          const nombre = c.razonSocial ?? c.nombre ?? cod;
-          return `<option value="${escapeHtml(cod)}">${escapeHtml(nombre)} (${escapeHtml(cod)})</option>`;
-        })
-        .join("");
-      selectProyectoCliente.disabled = false;
+      const lista = (Array.isArray(clientes) ? clientes : []).map((c) => {
+        const cod = String(c.codigo ?? c.clienteCodigo ?? c.id ?? "");
+        const nombre = String(c.razonSocial ?? c.nombre ?? cod);
+        return { value: cod, label: nombre };
+      });
+      comboProyectoCliente.setOptions(lista, lista.length > 0 ? "Elegí un cliente" : "Sin clientes asociados a esta versión");
     } catch (error) {
-      selectProyectoCliente.innerHTML = '<option value="">Sin clientes disponibles</option>';
+      comboProyectoCliente.setDisabled(true, "Sin clientes disponibles");
       setBannerState(estadoPedirProyecto, `No se pudieron cargar los clientes de la versión: ${error.message}`, "error");
     }
   });
@@ -955,10 +1171,7 @@ document.addEventListener("DOMContentLoaded", () => {
         selectProyectoVersion.innerHTML = '<option value="">Elegí primero un producto</option>';
         selectProyectoVersion.disabled = true;
       }
-      if (selectProyectoCliente) {
-        selectProyectoCliente.innerHTML = '<option value="">Elegí primero una versión</option>';
-        selectProyectoCliente.disabled = true;
-      }
+      comboProyectoCliente.reset("Elegí primero una versión");
     } catch (error) {
       resultadoPedirProyecto.innerHTML = "";
       resultadoPedirProyecto.hidden = true;
@@ -975,16 +1188,13 @@ document.addEventListener("DOMContentLoaded", () => {
       selectProyectoVersion.innerHTML = '<option value="">Elegí primero un producto</option>';
       selectProyectoVersion.disabled = true;
     }
-    if (selectProyectoCliente) {
-      selectProyectoCliente.innerHTML = '<option value="">Elegí primero una versión</option>';
-      selectProyectoCliente.disabled = true;
-    }
+    comboProyectoCliente.reset("Elegí primero una versión");
     hideAnimated(resultadoPedirProyecto, () => { resultadoPedirProyecto.innerHTML = ""; });
     setBannerState(estadoPedirProyecto, "", "info", { hidden: true });
   });
 
   initHealth();
-  setInterval(() => loadHealth({ silentPanel: true, keepHeader: true }), HEALTH_INTERVAL_MS);
+  setInterval(() => loadHealth({ silentPanel: true }), HEALTH_INTERVAL_MS);
 });
 
 function escapeHtml(value) {
@@ -997,13 +1207,7 @@ function escapeHtml(value) {
 // =============================================================================
 
 const SQUAD_PRODUCTOS = 9;
-const TIMEOUT_PRODUCTOS_MS = 20000; // Render (plan gratis) puede tardar en despertar el servicio
-
-// Identificación provisoria (D-03 del Squad 9): los usuarios que carga el perfil demo del backend.
-const USUARIOS_DEMO = [
-  { codigo: 1, etiqueta: "Marina Costa · Industrias Delta" },
-  { codigo: 2, etiqueta: "Julián Ortega · Comercial Rioplatense" }
-];
+const TIMEOUT_PRODUCTOS_MS = 20000;
 
 async function apiProductos(path, { method = "GET", body, usuario } = {}) {
   const url = await getBackendUrl(SQUAD_PRODUCTOS, path);
@@ -1020,7 +1224,7 @@ async function apiProductos(path, { method = "GET", body, usuario } = {}) {
       signal: AbortSignal.timeout(TIMEOUT_PRODUCTOS_MS)
     });
   } catch {
-    throw new Error("No se pudo conectar con el backend del Squad 9");
+    throw new Error("No se pudo conectar con el servicio de Producto");
   }
   const datos = await response.json().catch(() => null);
   if (!response.ok) throw new Error(datos?.mensaje || `HTTP ${response.status}`);
@@ -1057,12 +1261,6 @@ function formatearFaltantes(completar = [], elegir = [], { sufijoCompletar = "" 
 function mostrarEstadoProductos(elemento, mensaje, tipo = "ok", beforeTable = false, hidden = false) {
   const tone = { ok: "ok", cargando: "loading", error: "error" }[tipo] || "info";
   setBannerState(elemento, mensaje, tone, { beforeTable, hidden });
-}
-
-function cargarUsuariosDemo(select) {
-  select.innerHTML = USUARIOS_DEMO
-    .map((usuario) => `<option value="${usuario.codigo}">${escapeHtml(usuario.etiqueta)}</option>`)
-    .join("");
 }
 
 function opcionesProductos(productos, textoVacio, elegido = "") {
@@ -1104,7 +1302,6 @@ function ordenarIdeas(ideas, criterio, direccion) {
 
 function iniciarPortalIdeas() {
   const formulario = document.getElementById("form-buscar-ideas");
-  const usuario = document.getElementById("ideas-usuario");
   const producto = document.getElementById("ideas-producto");
   const orden = document.getElementById("ideas-orden");
   const direccion = document.getElementById("ideas-direccion");
@@ -1124,7 +1321,6 @@ function iniciarPortalIdeas() {
     onChange: () => listar({ desdeAccion: true })
   });
 
-  cargarUsuariosDemo(usuario);
   const queryInicial = new URLSearchParams(location.search).get("q");
   if (queryInicial && texto) texto.value = queryInicial;
   apiProductos("api/productos")
@@ -1152,7 +1348,7 @@ function iniciarPortalIdeas() {
 
   function cacheKeyIdeas() {
     if (texto.value.trim() || producto.value || paginacion.page !== 0) return null;
-    return `${IDEAS_CACHE_PREFIX}${usuario.value}`;
+    return `${IDEAS_CACHE_PREFIX}${getActiveUserCode()}`;
   }
 
   async function listar({ desdeAccion = false } = {}) {
@@ -1181,7 +1377,7 @@ function iniciarPortalIdeas() {
     if (texto.value.trim()) parametros.set("q", texto.value.trim());
     if (producto.value) parametros.set("productoCodigo", producto.value);
     try {
-      const resultado = await apiProductos(`api/ideas?${parametros}`, { usuario: usuario.value });
+      const resultado = await apiProductos(`api/ideas?${parametros}`, { usuario: getActiveUserCode() });
       ultimaPaginaContenido = Array.isArray(resultado.contenido) ? resultado.contenido : [];
       if (cacheKey) {
         try { sessionStorage.setItem(cacheKey, JSON.stringify({ contenido: ultimaPaginaContenido, total: resultado.total })); } catch {}
@@ -1217,7 +1413,7 @@ function iniciarPortalIdeas() {
   async function votar(boton) {
     boton.disabled = true;
     try {
-      const idea = await apiProductos(`api/ideas/${boton.dataset.idea}/votos`, { method: "POST", usuario: usuario.value });
+      const idea = await apiProductos(`api/ideas/${boton.dataset.idea}/votos`, { method: "POST", usuario: getActiveUserCode() });
       await listar();
       mostrarEstadoProductos(estado, `Voto registrado: "${idea.titulo}" tiene ${idea.votos} voto${idea.votos === 1 ? "" : "s"}.`, "ok", true);
     } catch (error) {
@@ -1240,7 +1436,7 @@ function iniciarPortalIdeas() {
       listar({ desdeAccion: true });
     }, delay);
   });
-  usuario.addEventListener("change", () => { paginacion.setPage(0); listar({ desdeAccion: true }); });
+  window.addEventListener("psa:user-change", () => { paginacion.setPage(0); listar({ desdeAccion: true }); });
   producto.addEventListener("change", () => { paginacion.setPage(0); listar({ desdeAccion: true }); });
   function setDireccion(dir) {
     if (!direccion) return;
@@ -1267,11 +1463,10 @@ function iniciarPortalIdeas() {
   listar();
 }
 
-// ---------- Espacio 02: Idea (HU-18, publicar) ----------
+// ---------- Publicar una idea ----------
 
 function iniciarPublicarIdea() {
   const formulario = document.getElementById("form-publicar-idea");
-  const usuario = document.getElementById("idea-usuario");
   const cliente = document.getElementById("idea-cliente");
   const producto = document.getElementById("idea-producto");
   const titulo = document.getElementById("idea-titulo");
@@ -1279,12 +1474,10 @@ function iniciarPublicarIdea() {
   const boton = document.getElementById("publicar-idea");
   const estado = document.getElementById("estado-idea");
 
-  cargarUsuariosDemo(usuario);
-
   async function mostrarCliente() {
     cliente.value = "Consultando…";
     try {
-      const actual = await apiProductos("api/usuarios/actual", { usuario: usuario.value });
+      const actual = await apiProductos("api/usuarios/actual", { usuario: getActiveUserCode() });
       cliente.value = actual.cliente.razonSocial;
     } catch (error) {
       cliente.value = "";
@@ -1292,7 +1485,7 @@ function iniciarPublicarIdea() {
     }
   }
 
-  usuario.addEventListener("change", mostrarCliente);
+  window.addEventListener("psa:user-change", mostrarCliente);
   mostrarCliente();
   apiProductos("api/productos")
     .then((productos) => { producto.innerHTML = opcionesProductos(productos, "Elegí un producto"); })
@@ -1314,7 +1507,7 @@ function iniciarPublicarIdea() {
     try {
       const idea = await apiProductos("api/ideas", {
         method: "POST",
-        usuario: usuario.value,
+        usuario: getActiveUserCode(),
         body: {
           productoCodigo: producto.value ? Number(producto.value) : null,
           titulo: titulo.value,
@@ -1639,9 +1832,10 @@ document.addEventListener("DOMContentLoaded", () => {
   if (espacio === "alta-catalogo") iniciarAltaCatalogo();
   if (espacio === "proyectos") iniciarProyectos();
   if (espacio === "tareas") iniciarTareas();
+  if (espacio === "alta-tarea") iniciarAltaTarea();
 });
 
-// Squad 7 Implementaciones: Proyectos (HU-01, HU-02, HU-05) y Tareas (HU-03, HU-04, HU-06)
+// Implementaciones: Proyectos y Tareas
 const TIMEOUT_OPERACIONES_MS = 20000;
 
 async function apiOperaciones(path, { method = "GET", body } = {}) {
@@ -1659,7 +1853,7 @@ async function apiOperaciones(path, { method = "GET", body } = {}) {
       signal: AbortSignal.timeout(TIMEOUT_OPERACIONES_MS)
     });
   } catch {
-    throw new Error("No se pudo conectar con el backend del Squad 7");
+    throw new Error("No se pudo conectar con el servicio de Implementaciones");
   }
 
   const datos = await response.json().catch(() => null);
@@ -1667,8 +1861,22 @@ async function apiOperaciones(path, { method = "GET", body } = {}) {
   return datos;
 }
 
+function badgeClaseEstado(estado) {
+  const norm = String(estado || "").toLowerCase();
+  if (norm === "finalizado" || norm === "completada") return "badge--ok";
+  if (norm === "bloqueado" || norm === "bloqueada") return "badge--warn";
+  if (norm === "cancelado" || norm === "cancelada") return "badge--err";
+  if (norm === "en proceso") return "badge--teal";
+  return "badge--neutral";
+}
+
+function capitalizar(texto) {
+  const s = String(texto || "");
+  return s ? s.charAt(0).toUpperCase() + s.slice(1) : "";
+}
+
 function iniciarProyectos() {
-  const btnCargar = document.getElementById("cargar-proyectos");
+  const formulario = document.getElementById("form-buscar-proyectos");
   const estado = document.getElementById("estado-proyectos");
   const filtroEstado = document.getElementById("proyectos-filtro-estado");
   const orden = document.getElementById("proyectos-orden");
@@ -1676,6 +1884,7 @@ function iniciarProyectos() {
   const texto = document.getElementById("proyectos-texto");
   const tabla = document.getElementById("tabla-proyectos");
   const cuerpo = document.getElementById("proyectos-body");
+  const PROYECTOS_CACHE_KEY = "psa_proyectos_cache_v1";
   let listaProyectos = [];
 
   const paginacion = createPagination({
@@ -1702,10 +1911,10 @@ function iniciarProyectos() {
     const factor = (direccion?.dataset.direction || "asc") === "asc" ? 1 : -1;
     return filtrados.sort((a, b) => {
       let cmp = 0;
-      if (crit === "nombre") cmp = String(a.nombre || "").localeCompare(String(b.nombre || ""), "es");
+      if (crit === "nombre") cmp = String(a.nombre || "").localeCompare(String(b.nombre || ""), "es", { sensitivity: "base" });
       else if (crit === "horas") cmp = (Number(a.horasAcumuladas) || 0) - (Number(b.horasAcumuladas) || 0);
       else if (crit === "costo") cmp = (Number(a.costoAcumulado) || 0) - (Number(b.costoAcumulado) || 0);
-      else cmp = String(a.codigo || "").localeCompare(String(b.codigo || ""), "es", { numeric: true });
+      else cmp = String(a.codigo || "").localeCompare(String(b.codigo || ""), "es", { numeric: true, sensitivity: "base" });
       return cmp * factor;
     });
   }
@@ -1718,33 +1927,66 @@ function iniciarProyectos() {
       const cerrado = p.estado === "cancelado" || p.estado === "finalizado";
       return `<tr>
         <td><span class="badge badge--neutral">${escapeHtml(p.codigo)}</span></td>
-        <td><strong>${escapeHtml(p.nombre)}</strong><br><small>Cliente: ${escapeHtml(p.clienteCodigo)}</small></td>
-        <td>${escapeHtml(p.productoCodigo)} · ${escapeHtml(p.versionNumero)}</td>
-        <td><span class="badge badge--teal">${escapeHtml(p.estado)}</span></td>
+        <td><strong>${escapeHtml(p.nombre)}</strong><span class="idea-desc">Cliente: ${escapeHtml(p.clienteCodigo)}</span></td>
+        <td>${escapeHtml(p.productoCodigo)} · ${/^v/i.test(String(p.versionNumero || "")) ? "" : "v"}${escapeHtml(p.versionNumero)}</td>
+        <td><span class="badge ${badgeClaseEstado(p.estado)}">${escapeHtml(capitalizar(p.estado))}</span></td>
         <td class="table-cell--num">${Number(p.horasAcumuladas || 0).toFixed(1)} hs</td>
         <td class="table-cell--num">$${Number(p.costoAcumulado || 0).toFixed(2)}</td>
         <td>
-          <a class="button button--outline button--sm" href="?espacio=tareas&proyecto=${encodeURIComponent(p.codigo)}">Tareas</a>
-          ${!cerrado && p.estado === "nuevo" ? `<button type="button" class="button button--dark button--sm" data-iniciar-proyecto="${escapeHtml(p.codigo)}">Iniciar</button>` : ""}
-          ${!cerrado ? `<button type="button" class="button button--outline button--sm" data-cancelar-proyecto="${escapeHtml(p.codigo)}">Cancelar</button>` : ""}
+          <div class="table-actions table-actions--stack">
+            <a class="button button--outline button--sm" href="?espacio=tareas&proyecto=${encodeURIComponent(p.codigo)}">Tareas</a>
+            ${!cerrado && p.estado === "nuevo" ? `<button type="button" class="button button--dark button--sm" data-iniciar-proyecto="${escapeHtml(p.codigo)}">Iniciar</button>` : ""}
+            ${!cerrado ? `<button type="button" class="button button--outline button--sm" data-cancelar-proyecto="${escapeHtml(p.codigo)}">Cancelar</button>` : ""}
+          </div>
         </td>
       </tr>`;
     }).join("");
     tabla.hidden = procesados.length === 0;
-    if (procesados.length === 0) {
+    if (listaProyectos.length === 0) {
+      setBannerState(estado, "Todavía no hay proyectos registrados.", "info", { beforeTable: true });
+    } else if (procesados.length === 0) {
       setBannerState(estado, "No hay proyectos que coincidan con el filtro.", "info", { beforeTable: true });
     } else {
-      setBannerState(estado, `${procesados.length} proyecto(s) encontrado(s).`, "ok", { beforeTable: true });
+      setBannerState(estado, "", "ok", { beforeTable: true, hidden: true });
     }
   }
 
-  async function cargar() {
-    setBannerState(estado, "Consultando proyectos…", "loading", { beforeTable: true });
+  async function cargar({ usarCache = false } = {}) {
+    let tieneCache = false;
+    if (usarCache) {
+      try {
+        const cached = JSON.parse(sessionStorage.getItem(PROYECTOS_CACHE_KEY) || "null");
+        if (Array.isArray(cached) && cached.length > 0) {
+          listaProyectos = cached;
+          renderizar();
+          tieneCache = true;
+        }
+      } catch {
+        // Ignorar errores de caché
+      }
+    }
+
+    const slowTimer = tieneCache
+      ? null
+      : setTimeout(() => {
+        setBannerState(estado, "Consultando proyectos…", "loading", { beforeTable: true });
+      }, 400);
+
     try {
-      listaProyectos = await apiOperaciones("api/proyectos");
+      const datos = await apiOperaciones("api/proyectos");
+      clearTimeout(slowTimer);
+      listaProyectos = Array.isArray(datos) ? datos : [];
+      try { sessionStorage.setItem(PROYECTOS_CACHE_KEY, JSON.stringify(listaProyectos)); } catch {}
       paginacion.setPage(0);
       renderizar();
     } catch (error) {
+      clearTimeout(slowTimer);
+      if (!tieneCache) {
+        listaProyectos = [];
+        cuerpo.innerHTML = "";
+        tabla.hidden = true;
+        paginacion.hide();
+      }
       setBannerState(estado, `No se pudieron cargar los proyectos: ${error.message}`, "error", { beforeTable: true });
     }
   }
@@ -1752,30 +1994,44 @@ function iniciarProyectos() {
   cuerpo?.addEventListener("click", async (e) => {
     const btnIniciar = e.target.closest("[data-iniciar-proyecto]");
     const btnCancelar = e.target.closest("[data-cancelar-proyecto]");
+    if (!btnIniciar && !btnCancelar) return;
+
+    if (btnCancelar) {
+      const cod = btnCancelar.dataset.cancelarProyecto;
+      if (!window.confirm(`¿Confirmás cancelar el proyecto ${cod}?`)) return;
+    }
+
+    const btn = btnIniciar || btnCancelar;
+    btn.disabled = true;
     try {
       if (btnIniciar) {
-        btnIniciar.disabled = true;
         await apiOperaciones(`api/proyectos/${encodeURIComponent(btnIniciar.dataset.iniciarProyecto)}/estado`, {
           method: "PATCH",
           body: { estado: "en proceso" }
         });
-        await cargar();
-      } else if (btnCancelar) {
-        btnCancelar.disabled = true;
+      } else {
         await apiOperaciones(`api/proyectos/${encodeURIComponent(btnCancelar.dataset.cancelarProyecto)}`, {
           method: "DELETE"
         });
-        await cargar();
       }
-    } catch (error) {
-      setBannerState(estado, `Operación rechazada: ${error.message}`, "error", { beforeTable: true });
       await cargar();
+    } catch (error) {
+      btn.disabled = false;
+      setBannerState(estado, `Operación rechazada: ${error.message}`, "error", { beforeTable: true });
     }
   });
 
-  btnCargar?.addEventListener("click", cargar);
+  formulario?.addEventListener("submit", (event) => {
+    event.preventDefault();
+    paginacion.setPage(0);
+    renderizar();
+  });
   filtroEstado?.addEventListener("change", () => { paginacion.setPage(0); renderizar(); });
-  orden?.addEventListener("change", () => { paginacion.setPage(0); renderizar(); });
+  orden?.addEventListener("change", () => {
+    actualizarBotonDireccion(direccion, orden.value === "horas" || orden.value === "costo" ? "desc" : "asc");
+    paginacion.setPage(0);
+    renderizar();
+  });
   texto?.addEventListener("input", () => { paginacion.setPage(0); renderizar(); });
   direccion?.addEventListener("click", () => {
     const next = direccion.dataset.direction === "asc" ? "desc" : "asc";
@@ -1783,16 +2039,15 @@ function iniciarProyectos() {
     renderizar();
   });
 
-  cargar();
+  cargar({ usarCache: true });
 }
 
 function iniciarTareas() {
   const selectProyecto = document.getElementById("tareas-proyecto-select");
   const resumenProyecto = document.getElementById("tareas-resumen-proyecto");
-  const formAlta = document.getElementById("form-alta-tarea");
-  const selectResponsable = document.getElementById("tarea-responsable");
-  const estadoAlta = document.getElementById("estado-alta-tarea");
+  const linkCrearTarea = document.getElementById("ir-crear-tarea");
   const toolbar = document.getElementById("tareas-toolbar");
+  const formulario = document.getElementById("form-buscar-tareas");
   const filtroEstado = document.getElementById("tareas-filtro-estado");
   const orden = document.getElementById("tareas-orden");
   const direccion = document.getElementById("tareas-direccion");
@@ -1811,26 +2066,41 @@ function iniciarTareas() {
     onChange: () => renderizarTareas()
   });
 
-  async function inicializarSelects() {
+  function syncLinkCrearTarea(cod) {
+    if (!linkCrearTarea) return;
+    linkCrearTarea.href = cod ? `?espacio=alta-tarea&proyecto=${encodeURIComponent(cod)}` : "?espacio=alta-tarea";
+  }
+
+  async function inicializarSelectProyecto() {
     try {
-      const [proyectos, empleados] = await Promise.all([
-        apiOperaciones("api/proyectos"),
-        apiOperaciones("api/empleados")
-      ]);
+      const proyectos = await apiOperaciones("api/proyectos");
+      const lista = Array.isArray(proyectos) ? proyectos : [];
       const paramProy = new URLSearchParams(location.search).get("proyecto");
-      selectProyecto.innerHTML = '<option value="">Elegí un proyecto</option>' + proyectos
-        .map((p) => `<option value="${escapeHtml(p.codigo)}"${p.codigo === paramProy ? " selected" : ""}>${escapeHtml(p.codigo)} · ${escapeHtml(p.nombre)} (${escapeHtml(p.estado)})</option>`)
+      let guardado = "";
+      try { guardado = sessionStorage.getItem(LAST_PROJECT_KEY) || ""; } catch {}
+      const elegido = lista.some((p) => p.codigo === paramProy)
+        ? paramProy
+        : lista.some((p) => p.codigo === guardado)
+          ? guardado
+          : lista[0]?.codigo || "";
+
+      selectProyecto.innerHTML = '<option value="">Elegí un proyecto</option>' + lista
+        .map((p) => `<option value="${escapeHtml(p.codigo)}"${p.codigo === elegido ? " selected" : ""}>${escapeHtml(p.codigo)} · ${escapeHtml(p.nombre)}</option>`)
         .join("");
-      selectResponsable.innerHTML = '<option value="">Elegí un empleado</option>' + empleados
-        .map((e) => `<option value="${escapeHtml(e.legajo)}">${escapeHtml(e.legajo)} · ${escapeHtml(e.nombre)} ($${escapeHtml(e.costoHora)}/h)</option>`)
-        .join("");
-      if (selectProyecto.value) await cargarDetalleYTareas();
+
+      syncLinkCrearTarea(selectProyecto.value);
+      if (selectProyecto.value) {
+        await cargarDetalleYTareas();
+      } else {
+        setBannerState(estadoLista, "Elegí un proyecto para consultar sus tareas.", "info", { beforeTable: true });
+      }
     } catch (error) {
-      setBannerState(estadoLista, `Error al cargar datos iniciales: ${error.message}`, "error", { beforeTable: true });
+      selectProyecto.innerHTML = '<option value="">No se pudieron cargar proyectos</option>';
+      setBannerState(estadoLista, `No se pudieron cargar los proyectos: ${error.message}`, "error", { beforeTable: true });
     }
   }
 
-  function renderizarTareas() {
+  function renderizarTareas({ mantenerBanner = false } = {}) {
     const q = (texto?.value || "").trim().toLowerCase();
     const est = filtroEstado?.value || "";
     const filtradas = listaTareas.filter((t) => {
@@ -1844,9 +2114,9 @@ function iniciarTareas() {
     const factor = (direccion?.dataset.direction || "asc") === "asc" ? 1 : -1;
     filtradas.sort((a, b) => {
       let cmp = 0;
-      if (crit === "nombre") cmp = String(a.nombre || "").localeCompare(String(b.nombre || ""), "es");
+      if (crit === "nombre") cmp = String(a.nombre || "").localeCompare(String(b.nombre || ""), "es", { sensitivity: "base" });
       else if (crit === "tiempoReal") cmp = (Number(a.tiempoReal) || 0) - (Number(b.tiempoReal) || 0);
-      else cmp = String(a.codigo || "").localeCompare(String(b.codigo || ""), "es", { numeric: true });
+      else cmp = String(a.codigo || "").localeCompare(String(b.codigo || ""), "es", { numeric: true, sensitivity: "base" });
       return cmp * factor;
     });
 
@@ -1856,20 +2126,23 @@ function iniciarTareas() {
       const cerrada = t.estado === "completada" || t.estado === "cancelada";
       return `<tr>
         <td><span class="badge badge--neutral">${escapeHtml(t.codigo)}</span></td>
-        <td><strong>${escapeHtml(t.nombre)}</strong></td>
+        <td>
+          <strong>${escapeHtml(t.nombre)}</strong>
+          ${t.descripcion ? `<span class="idea-desc">${escapeHtml(t.descripcion)}</span>` : ""}
+        </td>
         <td>${escapeHtml(t.empleadoLegajo)}</td>
-        <td><span class="badge badge--teal">${escapeHtml(t.estado)}</span></td>
+        <td><span class="badge ${badgeClaseEstado(t.estado)}">${escapeHtml(capitalizar(t.estado))}</span></td>
         <td class="table-cell--num">${Number(t.tiempoEstimado || 0).toFixed(1)}</td>
         <td class="table-cell--num">${Number(t.tiempoReal || 0).toFixed(1)}</td>
         <td>
-          ${cerrada ? "—" : `
-            <div class="input-row">
-              <input type="number" step="0.5" min="0" value="${Number(t.tiempoReal || 0)}" style="width:76px" data-horas-input="${escapeHtml(t.codigo)}" aria-label="Horas reales de ${escapeHtml(t.codigo)}" />
-              <select data-estado-select="${escapeHtml(t.codigo)}" aria-label="Estado de ${escapeHtml(t.codigo)}">
-                <option value="pendiente"${t.estado === "pendiente" ? " selected" : ""}>pendiente</option>
-                <option value="en proceso"${t.estado === "en proceso" ? " selected" : ""}>en proceso</option>
-                <option value="bloqueada"${t.estado === "bloqueada" ? " selected" : ""}>bloqueada</option>
-                <option value="completada">completada</option>
+          ${cerrada ? '<span class="badge badge--neutral">Cerrada</span>' : `
+            <div class="task-inline-actions">
+              <input type="number" class="task-hours-input" step="0.5" min="0" value="${Number(t.tiempoReal || 0)}" data-horas-input="${escapeHtml(t.codigo)}" aria-label="Horas reales de ${escapeHtml(t.codigo)}" />
+              <select class="task-status-select" data-estado-select="${escapeHtml(t.codigo)}" aria-label="Estado de ${escapeHtml(t.codigo)}">
+                <option value="pendiente"${t.estado === "pendiente" ? " selected" : ""}>Pendiente</option>
+                <option value="en proceso"${t.estado === "en proceso" ? " selected" : ""}>En proceso</option>
+                <option value="bloqueada"${t.estado === "bloqueada" ? " selected" : ""}>Bloqueada</option>
+                <option value="completada">Completada</option>
               </select>
               <button type="button" class="button button--primary button--sm" data-guardar-tarea="${escapeHtml(t.codigo)}">Guardar</button>
             </div>
@@ -1879,15 +2152,27 @@ function iniciarTareas() {
     }).join("");
     toolbar.hidden = listaTareas.length === 0;
     tabla.hidden = filtradas.length === 0;
-    setBannerState(estadoLista, filtradas.length === 0 ? "No hay tareas para mostrar." : `${filtradas.length} tarea(s) en el proyecto.`, filtradas.length === 0 ? "info" : "ok", { beforeTable: true });
+    if (listaTareas.length === 0) {
+      setBannerState(estadoLista, "Este proyecto todavía no tiene tareas registradas.", "info", { beforeTable: true });
+    } else if (filtradas.length === 0) {
+      setBannerState(estadoLista, "No hay tareas que coincidan con la búsqueda.", "info", { beforeTable: true });
+    } else if (!mantenerBanner) {
+      setBannerState(estadoLista, "", "ok", { beforeTable: true, hidden: true });
+    }
   }
 
-  async function cargarDetalleYTareas() {
+  async function cargarDetalleYTareas({ mantenerBanner = false } = {}) {
     const cod = selectProyecto.value;
+    syncLinkCrearTarea(cod);
+    if (cod) {
+      try { sessionStorage.setItem(LAST_PROJECT_KEY, cod); } catch {}
+    }
     if (!cod) {
       resumenProyecto.hidden = true;
       tabla.hidden = true;
       toolbar.hidden = true;
+      paginacion.hide();
+      setBannerState(estadoLista, "Elegí un proyecto para consultar sus tareas.", "info", { beforeTable: true });
       return;
     }
     try {
@@ -1896,22 +2181,150 @@ function iniciarTareas() {
         apiOperaciones(`api/proyectos/${encodeURIComponent(cod)}/tareas`)
       ]);
       resumenProyecto.hidden = false;
-      resumenProyecto.innerHTML = `<span class="field-label">Acumulado del proyecto</span>
-        <strong>${Number(proyecto.horasAcumuladas || 0).toFixed(1)} hs reales · $${Number(proyecto.costoAcumulado || 0).toFixed(2)}</strong>`;
+      resumenProyecto.innerHTML = `
+        <div class="project-kpi"><span>Estado</span><strong>${escapeHtml(capitalizar(proyecto.estado || "nuevo"))}</strong></div>
+        <div class="project-kpi"><span>Horas reales</span><strong>${Number(proyecto.horasAcumuladas || 0).toFixed(1)} hs</strong></div>
+        <div class="project-kpi"><span>Costo acumulado</span><strong>$${Number(proyecto.costoAcumulado || 0).toFixed(2)}</strong></div>
+      `;
       listaTareas = Array.isArray(tareas) ? tareas : [];
       paginacion.setPage(0);
-      renderizarTareas();
+      renderizarTareas({ mantenerBanner });
     } catch (error) {
       setBannerState(estadoLista, `No se pudieron cargar las tareas: ${error.message}`, "error", { beforeTable: true });
     }
   }
 
-  selectProyecto?.addEventListener("change", cargarDetalleYTareas);
+  selectProyecto?.addEventListener("change", () => cargarDetalleYTareas());
+
+  cuerpo?.addEventListener("click", async (e) => {
+    const btn = e.target.closest("[data-guardar-tarea]");
+    if (!btn) return;
+    const codProy = selectProyecto.value;
+    const codTarea = btn.dataset.guardarTarea;
+    const fila = btn.closest("tr");
+    const tiempoReal = Number(fila.querySelector(`[data-horas-input="${codTarea}"]`).value);
+    const estado = fila.querySelector(`[data-estado-select="${codTarea}"]`).value;
+
+    btn.disabled = true;
+    try {
+      await apiOperaciones(`api/proyectos/${encodeURIComponent(codProy)}/tareas/${encodeURIComponent(codTarea)}`, {
+        method: "PATCH",
+        body: { tiempoReal, estado }
+      });
+      await cargarDetalleYTareas({ mantenerBanner: true });
+      setBannerState(estadoLista, `Tarea ${codTarea} actualizada y totales recalculados.`, "ok", { beforeTable: true });
+    } catch (error) {
+      btn.disabled = false;
+      setBannerState(estadoLista, `Error al actualizar tarea: ${error.message}`, "error", { beforeTable: true });
+    }
+  });
+
+  formulario?.addEventListener("submit", (event) => {
+    event.preventDefault();
+    paginacion.setPage(0);
+    renderizarTareas();
+  });
+  filtroEstado?.addEventListener("change", () => { paginacion.setPage(0); renderizarTareas(); });
+  orden?.addEventListener("change", () => {
+    actualizarBotonDireccion(direccion, orden.value === "tiempoReal" ? "desc" : "asc");
+    paginacion.setPage(0);
+    renderizarTareas();
+  });
+  texto?.addEventListener("input", () => { paginacion.setPage(0); renderizarTareas(); });
+  direccion?.addEventListener("click", () => {
+    const next = direccion.dataset.direction === "asc" ? "desc" : "asc";
+    actualizarBotonDireccion(direccion, next);
+    renderizarTareas();
+  });
+
+  inicializarSelectProyecto();
+}
+
+const FORMATO_MONEDA = new Intl.NumberFormat("es-AR", {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2
+});
+
+function formatearMoneda(valor) {
+  return `$${FORMATO_MONEDA.format(Number(valor) || 0)}`;
+}
+
+function iniciarAltaTarea() {
+  const formAlta = document.getElementById("form-alta-tarea");
+  const selectProyecto = document.getElementById("alta-tarea-proyecto");
+  const selectResponsable = document.getElementById("tarea-responsable");
+  const inputTiempoEstimado = document.getElementById("tarea-tiempo-estimado");
+  const inputCostoEstimado = document.getElementById("tarea-costo-estimado");
+  const botonCrear = document.getElementById("crear-tarea");
+  const estadoAlta = document.getElementById("estado-alta-tarea");
+  const linkVolver = document.getElementById("volver-tareas");
+  const costosPorLegajo = new Map();
+
+  function actualizarCostoEstimado() {
+    if (!inputCostoEstimado) return;
+    const legajo = selectResponsable?.value || "";
+    const horas = Number(inputTiempoEstimado?.value);
+    const costoHora = costosPorLegajo.get(legajo);
+    if (legajo && Number.isFinite(costoHora) && Number.isFinite(horas) && horas > 0) {
+      const total = horas * costoHora;
+      inputCostoEstimado.value = `${formatearMoneda(total)} (${horas} hs × ${formatearMoneda(costoHora)}/h)`;
+    } else {
+      inputCostoEstimado.value = "Elegí responsable y tiempo estimado";
+    }
+  }
+
+  function syncVolver(cod) {
+    if (!linkVolver) return;
+    linkVolver.href = cod ? `?espacio=tareas&proyecto=${encodeURIComponent(cod)}` : "?espacio=tareas";
+  }
+
+  async function inicializarSelects() {
+    try {
+      const [proyectos, empleados] = await Promise.all([
+        apiOperaciones("api/proyectos"),
+        apiOperaciones("api/empleados")
+      ]);
+      const listaProy = Array.isArray(proyectos) ? proyectos : [];
+      const listaEmp = Array.isArray(empleados) ? empleados : [];
+      costosPorLegajo.clear();
+      listaEmp.forEach((e) => {
+        if (e.legajo != null) costosPorLegajo.set(String(e.legajo), Number(e.costoHora));
+      });
+      const paramProy = new URLSearchParams(location.search).get("proyecto");
+      let guardado = "";
+      try { guardado = sessionStorage.getItem(LAST_PROJECT_KEY) || ""; } catch {}
+      const elegido = listaProy.some((p) => p.codigo === paramProy)
+        ? paramProy
+        : listaProy.some((p) => p.codigo === guardado)
+          ? guardado
+          : "";
+
+      selectProyecto.innerHTML = '<option value="">Elegí un proyecto</option>' + listaProy
+        .map((p) => `<option value="${escapeHtml(p.codigo)}"${p.codigo === elegido ? " selected" : ""}>${escapeHtml(p.codigo)} · ${escapeHtml(p.nombre)}</option>`)
+        .join("");
+      selectResponsable.innerHTML = '<option value="">Elegí un empleado</option>' + listaEmp
+        .map((e) => `<option value="${escapeHtml(e.legajo)}">${escapeHtml(e.legajo)} · ${escapeHtml(e.nombre)} ($${escapeHtml(e.costoHora)}/h)</option>`)
+        .join("");
+      syncVolver(selectProyecto.value);
+      actualizarCostoEstimado();
+    } catch (error) {
+      setBannerState(estadoAlta, `No se pudieron cargar los datos iniciales: ${error.message}`, "error");
+    }
+  }
+
+  selectProyecto?.addEventListener("change", () => {
+    syncVolver(selectProyecto.value);
+    if (selectProyecto.value) {
+      try { sessionStorage.setItem(LAST_PROJECT_KEY, selectProyecto.value); } catch {}
+    }
+  });
+  selectResponsable?.addEventListener("change", actualizarCostoEstimado);
+  inputTiempoEstimado?.addEventListener("input", actualizarCostoEstimado);
 
   formAlta?.addEventListener("submit", async (e) => {
     e.preventDefault();
-    const codProy = selectProyecto.value;
     const fd = new FormData(formAlta);
+    const codProy = String(fd.get("proyectoCodigo") || "").trim();
     const nombre = String(fd.get("nombre") || "").trim();
     const empleadoLegajo = String(fd.get("empleadoLegajo") || "").trim();
     const fechaInicio = String(fd.get("fechaInicio") || "").trim();
@@ -1931,50 +2344,23 @@ function iniciarTareas() {
       return;
     }
 
+    botonCrear.disabled = true;
+    setBannerState(estadoAlta, "Creando tarea…", "loading");
     try {
       const creada = await apiOperaciones(`api/proyectos/${encodeURIComponent(codProy)}/tareas`, {
         method: "POST",
         body: { nombre, descripcion: descripcion || null, empleadoLegajo, fechaInicio, tiempoEstimado }
       });
+      const proyectoElegido = codProy;
       formAlta.reset();
-      setBannerState(estadoAlta, `Tarea ${creada.codigo} "${creada.nombre}" creada.`, "ok");
-      await cargarDetalleYTareas();
+      selectProyecto.value = proyectoElegido;
+      actualizarCostoEstimado();
+      setBannerState(estadoAlta, `Tarea ${creada.codigo} "${creada.nombre}" creada correctamente.`, "ok");
     } catch (error) {
       setBannerState(estadoAlta, `No se pudo crear la tarea: ${error.message}`, "error");
-    }
-  });
-
-  cuerpo?.addEventListener("click", async (e) => {
-    const btn = e.target.closest("[data-guardar-tarea]");
-    if (!btn) return;
-    const codProy = selectProyecto.value;
-    const codTarea = btn.dataset.guardarTarea;
-    const fila = btn.closest("tr");
-    const tiempoReal = Number(fila.querySelector(`[data-horas-input="${codTarea}"]`).value);
-    const estado = fila.querySelector(`[data-estado-select="${codTarea}"]`).value;
-
-    btn.disabled = true;
-    try {
-      await apiOperaciones(`api/proyectos/${encodeURIComponent(codProy)}/tareas/${encodeURIComponent(codTarea)}`, {
-        method: "PATCH",
-        body: { tiempoReal, estado }
-      });
-      await cargarDetalleYTareas();
-      setBannerState(estadoLista, `Tarea ${codTarea} actualizada y totales recalculados.`, "ok", { beforeTable: true });
-    } catch (error) {
-      setBannerState(estadoLista, `Error al actualizar tarea: ${error.message}`, "error", { beforeTable: true });
     } finally {
-      btn.disabled = false;
+      botonCrear.disabled = false;
     }
-  });
-
-  filtroEstado?.addEventListener("change", () => { paginacion.setPage(0); renderizarTareas(); });
-  orden?.addEventListener("change", () => { paginacion.setPage(0); renderizarTareas(); });
-  texto?.addEventListener("input", () => { paginacion.setPage(0); renderizarTareas(); });
-  direccion?.addEventListener("click", () => {
-    const next = direccion.dataset.direction === "asc" ? "desc" : "asc";
-    actualizarBotonDireccion(direccion, next);
-    renderizarTareas();
   });
 
   inicializarSelects();
