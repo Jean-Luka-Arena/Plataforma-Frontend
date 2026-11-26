@@ -49,9 +49,14 @@ test("@mvp ejecutar el recorrido de negocio integrado", async ({ page }) => {
     await expect(page.getByTestId("tabla-ideas")).toBeVisible({ timeout: 20000 });
     expect(await page.getByTestId("ideas-body").locator("tr").count()).toBeGreaterThan(0);
 
-    // 4. Squad 9 (Producto) · Abrir Publicar una idea y verificar identificación de cliente (HU-18)
+    // 4. Squad 9 (Producto) · Abrir Publicar una idea, cambiar usuario desde el header y verificar cliente (HU-18)
     await page.getByTestId("nav-idea").click();
     await expect(page.getByTestId("espacio-idea")).toBeVisible();
+    await expect(page.getByTestId("idea-cliente")).not.toHaveValue("", { timeout: 20000 });
+    await expect(page.getByTestId("idea-cliente")).not.toHaveValue("Consultando…", { timeout: 20000 });
+    await page.getByTestId("user-switcher-btn").click();
+    await expect(page.getByTestId("user-popover")).toBeVisible();
+    await page.getByTestId("user-option-2").click();
     await expect(page.getByTestId("idea-cliente")).not.toHaveValue("", { timeout: 20000 });
     await expect(page.getByTestId("idea-cliente")).not.toHaveValue("Consultando…", { timeout: 20000 });
 
