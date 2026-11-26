@@ -1017,7 +1017,6 @@ function ordenarIdeas(ideas, criterio, direccion) {
 
 function iniciarPortalIdeas() {
   const formulario = document.getElementById("form-buscar-ideas");
-  const botonBuscar = document.getElementById("buscar-ideas");
   const usuario = document.getElementById("ideas-usuario");
   const producto = document.getElementById("ideas-producto");
   const orden = document.getElementById("ideas-orden");
@@ -1027,6 +1026,7 @@ function iniciarPortalIdeas() {
   const tabla = document.getElementById("tabla-ideas");
   const cuerpo = document.getElementById("ideas-body");
   let ultimaPaginaContenido = [];
+  let debounceTimer = null;
 
   const paginacion = createPagination({
     name: "ideas",
@@ -1086,10 +1086,6 @@ function iniciarPortalIdeas() {
       }
     }
 
-    if (desdeAccion && botonBuscar) {
-      botonBuscar.disabled = true;
-      botonBuscar.textContent = "Buscando…";
-    }
     if (!tabla.hidden && !tieneCache) tabla.classList.add("is-loading");
     const parametros = new URLSearchParams({
       pagina: String(paginacion.page),
@@ -1128,10 +1124,6 @@ function iniciarPortalIdeas() {
       mostrarEstadoProductos(estado, `No se pudieron cargar las ideas: ${error.message}`, "error", true);
     } finally {
       tabla.classList.remove("is-loading");
-      if (botonBuscar) {
-        botonBuscar.disabled = false;
-        botonBuscar.textContent = "Buscar";
-      }
     }
   }
 
@@ -1147,7 +1139,20 @@ function iniciarPortalIdeas() {
     }
   }
 
-  formulario.addEventListener("submit", (evento) => { evento.preventDefault(); paginacion.setPage(0); listar({ desdeAccion: true }); });
+  formulario.addEventListener("submit", (evento) => {
+    evento.preventDefault();
+    clearTimeout(debounceTimer);
+    paginacion.setPage(0);
+    listar({ desdeAccion: true });
+  });
+  texto.addEventListener("input", () => {
+    clearTimeout(debounceTimer);
+    const delay = texto.value.trim() === "" ? 0 : 280;
+    debounceTimer = setTimeout(() => {
+      paginacion.setPage(0);
+      listar({ desdeAccion: true });
+    }, delay);
+  });
   usuario.addEventListener("change", () => { paginacion.setPage(0); listar({ desdeAccion: true }); });
   producto.addEventListener("change", () => { paginacion.setPage(0); listar({ desdeAccion: true }); });
   function setDireccion(dir) {
