@@ -290,29 +290,27 @@ function renderEmpleados(empleados, body, tabla, estado, paginator, { totalOrigi
 
 function validarAltaProyecto(formData) {
   const nombre = String(formData.get("nombre") || "").trim();
-  const clienteCodigo = String(formData.get("clienteCodigo") || "").trim();
   const productoCodigo = String(formData.get("productoCodigo") || "").trim();
   const versionNumero = String(formData.get("versionNumero") || "").trim();
+  const clienteCodigo = String(formData.get("clienteCodigo") || "").trim();
   const tipoImplementacion = String(formData.get("tipoImplementacion") || "").trim();
   const modalidadCobro = String(formData.get("modalidadCobro") || "").trim();
   const fechaInicio = String(formData.get("fechaInicio") || "").trim();
   const fechaFin = String(formData.get("fechaFin") || "").trim();
 
-  const faltantes = [];
-  if (!nombre) faltantes.push("nombre del proyecto");
-  if (!clienteCodigo) faltantes.push("código de cliente");
-  if (!productoCodigo) faltantes.push("código de producto");
-  if (!versionNumero) faltantes.push("versión");
-  if (!fechaInicio) faltantes.push("fecha de inicio");
-  if (faltantes.length > 0) {
-    const articulo = faltantes.length === 1 && !faltantes[0].startsWith("versión") && !faltantes[0].startsWith("fecha")
-      ? "el "
-      : faltantes.length === 1 ? "la " : "";
-    const lista = faltantes.length === 1 ? `${articulo}${faltantes[0]}` : unirLista(faltantes);
-    return { valido: false, mensaje: `Completá ${lista}.` };
-  }
-  if (fechaFin && fechaFin < fechaInicio) {
-    return { valido: false, mensaje: "La fecha de fin aproximada no puede ser anterior a la fecha de inicio." };
+  const elegir = [];
+  const completar = [];
+  if (!productoCodigo) elegir.push("el producto");
+  if (!versionNumero) elegir.push("la versión");
+  if (!clienteCodigo) elegir.push("el cliente");
+  if (!nombre) completar.push({ conArt: "el nombre", sinArt: "nombre" });
+  if (!fechaInicio) completar.push({ conArt: "la fecha de inicio", sinArt: "fecha de inicio" });
+
+  if (elegir.length > 0 || completar.length > 0) {
+    return {
+      valido: false,
+      mensaje: formatearFaltantes(completar, elegir, { sufijoCompletar: "del proyecto" })
+    };
   }
 
   return {
@@ -863,6 +861,79 @@ document.addEventListener("DOMContentLoaded", () => {
   const botonLimpiarProyecto = document.getElementById("limpiar-proyecto");
   const estadoPedirProyecto = document.getElementById("estado-pedir-proyecto");
   const resultadoPedirProyecto = document.getElementById("resultado-pedir-proyecto");
+  const selectProyectoProducto = document.getElementById("proyecto-producto");
+  const selectProyectoVersion = document.getElementById("proyecto-version");
+  const selectProyectoCliente = document.getElementById("proyecto-cliente");
+
+  async function cargarProductosParaProyecto() {
+    if (!selectProyectoProducto) return;
+    try {
+      const productos = await apiProductos("api/productos");
+      selectProyectoProducto.innerHTML = opcionesProductos(productos, "Elegí un producto");
+    } catch (error) {
+      selectProyectoProducto.innerHTML = '<option value="">No se pudieron cargar productos</option>';
+      setBannerState(estadoPedirProyecto, `No se pudieron cargar los productos del Squad 9: ${error.message}`, "error");
+    }
+  }
+
+  selectProyectoProducto?.addEventListener("change", async () => {
+    const prodCod = selectProyectoProducto.value;
+    selectProyectoCliente.innerHTML = '<option value="">Elegí primero una versión</option>';
+    selectProyectoCliente.disabled = true;
+
+    if (!prodCod) {
+      selectProyectoVersion.innerHTML = '<option value="">Elegí primero un producto</option>';
+      selectProyectoVersion.disabled = true;
+      return;
+    }
+
+    selectProyectoVersion.disabled = true;
+    selectProyectoVersion.innerHTML = '<option value="">Cargando versiones…</option>';
+    try {
+      const versiones = await apiProductos(`api/productos/${encodeURIComponent(prodCod)}/versiones`);
+      const vigentes = (Array.isArray(versiones) ? versiones : []).filter((v) => !v.estado || v.estado === "vigente");
+      selectProyectoVersion.innerHTML = '<option value="">Elegí una versión</option>' + vigentes
+        .map((v) => `<option value="${escapeHtml(v.numero)}">${escapeHtml(v.numero)}${v.nombre ? ` · ${escapeHtml(v.nombre)}` : ""}</option>`)
+        .join("");
+      selectProyectoVersion.disabled = false;
+    } catch (error) {
+      selectProyectoVersion.innerHTML = '<option value="">Error al cargar versiones</option>';
+      setBannerState(estadoPedirProyecto, `No se pudieron cargar las versiones: ${error.message}`, "error");
+    }
+  });
+
+  selectProyectoVersion?.addEventListener("change", async () => {
+    const prodCod = selectProyectoProducto.value;
+    const verNum = selectProyectoVersion.value;
+
+    if (!prodCod || !verNum) {
+      selectProyectoCliente.innerHTML = '<option value="">Elegí primero una versión</option>';
+      selectProyectoCliente.disabled = true;
+      return;
+    }
+
+    selectProyectoCliente.disabled = true;
+    selectProyectoCliente.innerHTML = '<option value="">Cargando clientes…</option>';
+    try {
+      const clientes = await apiProductos(`api/productos/${encodeURIComponent(prodCod)}/versiones/${encodeURIComponent(verNum)}/clientes`);
+      const lista = Array.isArray(clientes) ? clientes : [];
+      selectProyectoCliente.innerHTML = '<option value="">Elegí un cliente</option>' + lista
+        .map((c) => {
+          const cod = c.codigo ?? c.clienteCodigo ?? c.id;
+          const nombre = c.razonSocial ?? c.nombre ?? cod;
+          return `<option value="${escapeHtml(cod)}">${escapeHtml(nombre)} (${escapeHtml(cod)})</option>`;
+        })
+        .join("");
+      selectProyectoCliente.disabled = false;
+    } catch (error) {
+      selectProyectoCliente.innerHTML = '<option value="">Sin clientes disponibles</option>';
+      setBannerState(estadoPedirProyecto, `No se pudieron cargar los clientes de la versión: ${error.message}`, "error");
+    }
+  });
+
+  if (document.documentElement.dataset.espacio === "pedir-proyecto") {
+    cargarProductosParaProyecto();
+  }
 
   formPedirProyecto?.addEventListener("submit", async (event) => {
     event.preventDefault();
@@ -880,6 +951,14 @@ document.addEventListener("DOMContentLoaded", () => {
       const proyecto = await crearProyecto(validacion.payload);
       renderProyectoCreado(proyecto, resultadoPedirProyecto, estadoPedirProyecto);
       formPedirProyecto.reset();
+      if (selectProyectoVersion) {
+        selectProyectoVersion.innerHTML = '<option value="">Elegí primero un producto</option>';
+        selectProyectoVersion.disabled = true;
+      }
+      if (selectProyectoCliente) {
+        selectProyectoCliente.innerHTML = '<option value="">Elegí primero una versión</option>';
+        selectProyectoCliente.disabled = true;
+      }
     } catch (error) {
       resultadoPedirProyecto.innerHTML = "";
       resultadoPedirProyecto.hidden = true;
@@ -892,6 +971,14 @@ document.addEventListener("DOMContentLoaded", () => {
 
   botonLimpiarProyecto?.addEventListener("click", () => {
     formPedirProyecto?.reset();
+    if (selectProyectoVersion) {
+      selectProyectoVersion.innerHTML = '<option value="">Elegí primero un producto</option>';
+      selectProyectoVersion.disabled = true;
+    }
+    if (selectProyectoCliente) {
+      selectProyectoCliente.innerHTML = '<option value="">Elegí primero una versión</option>';
+      selectProyectoCliente.disabled = true;
+    }
     hideAnimated(resultadoPedirProyecto, () => { resultadoPedirProyecto.innerHTML = ""; });
     setBannerState(estadoPedirProyecto, "", "info", { hidden: true });
   });
@@ -1550,4 +1637,345 @@ document.addEventListener("DOMContentLoaded", () => {
   if (espacio === "publicar-idea") iniciarPublicarIdea();
   if (espacio === "catalogo") iniciarCatalogo();
   if (espacio === "alta-catalogo") iniciarAltaCatalogo();
+  if (espacio === "proyectos") iniciarProyectos();
+  if (espacio === "tareas") iniciarTareas();
 });
+
+// Squad 7 Implementaciones: Proyectos (HU-01, HU-02, HU-05) y Tareas (HU-03, HU-04, HU-06)
+const TIMEOUT_OPERACIONES_MS = 20000;
+
+async function apiOperaciones(path, { method = "GET", body } = {}) {
+  const url = await getBackendUrl(SQUAD_OPERACIONES, path);
+  const headers = { Accept: "application/json" };
+  if (body !== undefined) headers["Content-Type"] = "application/json";
+
+  let response;
+  try {
+    response = await fetch(url, {
+      method,
+      mode: "cors",
+      headers,
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+      signal: AbortSignal.timeout(TIMEOUT_OPERACIONES_MS)
+    });
+  } catch {
+    throw new Error("No se pudo conectar con el backend del Squad 7");
+  }
+
+  const datos = await response.json().catch(() => null);
+  if (!response.ok) throw new Error(datos?.mensaje || `HTTP ${response.status}`);
+  return datos;
+}
+
+function iniciarProyectos() {
+  const btnCargar = document.getElementById("cargar-proyectos");
+  const estado = document.getElementById("estado-proyectos");
+  const filtroEstado = document.getElementById("proyectos-filtro-estado");
+  const orden = document.getElementById("proyectos-orden");
+  const direccion = document.getElementById("proyectos-direccion");
+  const texto = document.getElementById("proyectos-texto");
+  const tabla = document.getElementById("tabla-proyectos");
+  const cuerpo = document.getElementById("proyectos-body");
+  let listaProyectos = [];
+
+  const paginacion = createPagination({
+    name: "proyectos",
+    topEl: document.getElementById("proyectos-paginacion-top"),
+    bottomEl: document.getElementById("proyectos-paginacion-bottom"),
+    initialSize: 10,
+    allLabel: "todos",
+    onChange: () => renderizar()
+  });
+
+  function filtrarYOrdenar() {
+    const q = (texto?.value || "").trim().toLowerCase();
+    const est = filtroEstado?.value || "";
+    const filtrados = listaProyectos.filter((p) => {
+      if (est && p.estado !== est) return false;
+      if (!q) return true;
+      return String(p.codigo || "").toLowerCase().includes(q)
+        || String(p.nombre || "").toLowerCase().includes(q)
+        || String(p.clienteCodigo || "").toLowerCase().includes(q)
+        || String(p.productoCodigo || "").toLowerCase().includes(q);
+    });
+    const crit = orden?.value || "codigo";
+    const factor = (direccion?.dataset.direction || "asc") === "asc" ? 1 : -1;
+    return filtrados.sort((a, b) => {
+      let cmp = 0;
+      if (crit === "nombre") cmp = String(a.nombre || "").localeCompare(String(b.nombre || ""), "es");
+      else if (crit === "horas") cmp = (Number(a.horasAcumuladas) || 0) - (Number(b.horasAcumuladas) || 0);
+      else if (crit === "costo") cmp = (Number(a.costoAcumulado) || 0) - (Number(b.costoAcumulado) || 0);
+      else cmp = String(a.codigo || "").localeCompare(String(b.codigo || ""), "es", { numeric: true });
+      return cmp * factor;
+    });
+  }
+
+  function renderizar() {
+    const procesados = filtrarYOrdenar();
+    paginacion.update(procesados.length);
+    const visibles = procesados.slice(paginacion.page * paginacion.size, (paginacion.page + 1) * paginacion.size);
+    cuerpo.innerHTML = visibles.map((p) => {
+      const cerrado = p.estado === "cancelado" || p.estado === "finalizado";
+      return `<tr>
+        <td><span class="badge badge--neutral">${escapeHtml(p.codigo)}</span></td>
+        <td><strong>${escapeHtml(p.nombre)}</strong><br><small>Cliente: ${escapeHtml(p.clienteCodigo)}</small></td>
+        <td>${escapeHtml(p.productoCodigo)} · ${escapeHtml(p.versionNumero)}</td>
+        <td><span class="badge badge--teal">${escapeHtml(p.estado)}</span></td>
+        <td class="table-cell--num">${Number(p.horasAcumuladas || 0).toFixed(1)} hs</td>
+        <td class="table-cell--num">$${Number(p.costoAcumulado || 0).toFixed(2)}</td>
+        <td>
+          <a class="button button--outline button--sm" href="?espacio=tareas&proyecto=${encodeURIComponent(p.codigo)}">Tareas</a>
+          ${!cerrado && p.estado === "nuevo" ? `<button type="button" class="button button--dark button--sm" data-iniciar-proyecto="${escapeHtml(p.codigo)}">Iniciar</button>` : ""}
+          ${!cerrado ? `<button type="button" class="button button--outline button--sm" data-cancelar-proyecto="${escapeHtml(p.codigo)}">Cancelar</button>` : ""}
+        </td>
+      </tr>`;
+    }).join("");
+    tabla.hidden = procesados.length === 0;
+    if (procesados.length === 0) {
+      setBannerState(estado, "No hay proyectos que coincidan con el filtro.", "info", { beforeTable: true });
+    } else {
+      setBannerState(estado, `${procesados.length} proyecto(s) encontrado(s).`, "ok", { beforeTable: true });
+    }
+  }
+
+  async function cargar() {
+    setBannerState(estado, "Consultando proyectos…", "loading", { beforeTable: true });
+    try {
+      listaProyectos = await apiOperaciones("api/proyectos");
+      paginacion.setPage(0);
+      renderizar();
+    } catch (error) {
+      setBannerState(estado, `No se pudieron cargar los proyectos: ${error.message}`, "error", { beforeTable: true });
+    }
+  }
+
+  cuerpo?.addEventListener("click", async (e) => {
+    const btnIniciar = e.target.closest("[data-iniciar-proyecto]");
+    const btnCancelar = e.target.closest("[data-cancelar-proyecto]");
+    try {
+      if (btnIniciar) {
+        btnIniciar.disabled = true;
+        await apiOperaciones(`api/proyectos/${encodeURIComponent(btnIniciar.dataset.iniciarProyecto)}/estado`, {
+          method: "PATCH",
+          body: { estado: "en proceso" }
+        });
+        await cargar();
+      } else if (btnCancelar) {
+        btnCancelar.disabled = true;
+        await apiOperaciones(`api/proyectos/${encodeURIComponent(btnCancelar.dataset.cancelarProyecto)}`, {
+          method: "DELETE"
+        });
+        await cargar();
+      }
+    } catch (error) {
+      setBannerState(estado, `Operación rechazada: ${error.message}`, "error", { beforeTable: true });
+      await cargar();
+    }
+  });
+
+  btnCargar?.addEventListener("click", cargar);
+  filtroEstado?.addEventListener("change", () => { paginacion.setPage(0); renderizar(); });
+  orden?.addEventListener("change", () => { paginacion.setPage(0); renderizar(); });
+  texto?.addEventListener("input", () => { paginacion.setPage(0); renderizar(); });
+  direccion?.addEventListener("click", () => {
+    const next = direccion.dataset.direction === "asc" ? "desc" : "asc";
+    actualizarBotonDireccion(direccion, next);
+    renderizar();
+  });
+
+  cargar();
+}
+
+function iniciarTareas() {
+  const selectProyecto = document.getElementById("tareas-proyecto-select");
+  const resumenProyecto = document.getElementById("tareas-resumen-proyecto");
+  const formAlta = document.getElementById("form-alta-tarea");
+  const selectResponsable = document.getElementById("tarea-responsable");
+  const estadoAlta = document.getElementById("estado-alta-tarea");
+  const toolbar = document.getElementById("tareas-toolbar");
+  const filtroEstado = document.getElementById("tareas-filtro-estado");
+  const orden = document.getElementById("tareas-orden");
+  const direccion = document.getElementById("tareas-direccion");
+  const texto = document.getElementById("tareas-texto");
+  const estadoLista = document.getElementById("estado-tareas");
+  const tabla = document.getElementById("tabla-tareas");
+  const cuerpo = document.getElementById("tareas-body");
+  let listaTareas = [];
+
+  const paginacion = createPagination({
+    name: "tareas",
+    topEl: document.getElementById("tareas-paginacion-top"),
+    bottomEl: document.getElementById("tareas-paginacion-bottom"),
+    initialSize: 10,
+    allLabel: "todas",
+    onChange: () => renderizarTareas()
+  });
+
+  async function inicializarSelects() {
+    try {
+      const [proyectos, empleados] = await Promise.all([
+        apiOperaciones("api/proyectos"),
+        apiOperaciones("api/empleados")
+      ]);
+      const paramProy = new URLSearchParams(location.search).get("proyecto");
+      selectProyecto.innerHTML = '<option value="">Elegí un proyecto</option>' + proyectos
+        .map((p) => `<option value="${escapeHtml(p.codigo)}"${p.codigo === paramProy ? " selected" : ""}>${escapeHtml(p.codigo)} · ${escapeHtml(p.nombre)} (${escapeHtml(p.estado)})</option>`)
+        .join("");
+      selectResponsable.innerHTML = '<option value="">Elegí un empleado</option>' + empleados
+        .map((e) => `<option value="${escapeHtml(e.legajo)}">${escapeHtml(e.legajo)} · ${escapeHtml(e.nombre)} ($${escapeHtml(e.costoHora)}/h)</option>`)
+        .join("");
+      if (selectProyecto.value) await cargarDetalleYTareas();
+    } catch (error) {
+      setBannerState(estadoLista, `Error al cargar datos iniciales: ${error.message}`, "error", { beforeTable: true });
+    }
+  }
+
+  function renderizarTareas() {
+    const q = (texto?.value || "").trim().toLowerCase();
+    const est = filtroEstado?.value || "";
+    const filtradas = listaTareas.filter((t) => {
+      if (est && t.estado !== est) return false;
+      if (!q) return true;
+      return String(t.codigo || "").toLowerCase().includes(q)
+        || String(t.nombre || "").toLowerCase().includes(q)
+        || String(t.empleadoLegajo || "").toLowerCase().includes(q);
+    });
+    const crit = orden?.value || "codigo";
+    const factor = (direccion?.dataset.direction || "asc") === "asc" ? 1 : -1;
+    filtradas.sort((a, b) => {
+      let cmp = 0;
+      if (crit === "nombre") cmp = String(a.nombre || "").localeCompare(String(b.nombre || ""), "es");
+      else if (crit === "tiempoReal") cmp = (Number(a.tiempoReal) || 0) - (Number(b.tiempoReal) || 0);
+      else cmp = String(a.codigo || "").localeCompare(String(b.codigo || ""), "es", { numeric: true });
+      return cmp * factor;
+    });
+
+    paginacion.update(filtradas.length);
+    const visibles = filtradas.slice(paginacion.page * paginacion.size, (paginacion.page + 1) * paginacion.size);
+    cuerpo.innerHTML = visibles.map((t) => {
+      const cerrada = t.estado === "completada" || t.estado === "cancelada";
+      return `<tr>
+        <td><span class="badge badge--neutral">${escapeHtml(t.codigo)}</span></td>
+        <td><strong>${escapeHtml(t.nombre)}</strong></td>
+        <td>${escapeHtml(t.empleadoLegajo)}</td>
+        <td><span class="badge badge--teal">${escapeHtml(t.estado)}</span></td>
+        <td class="table-cell--num">${Number(t.tiempoEstimado || 0).toFixed(1)}</td>
+        <td class="table-cell--num">${Number(t.tiempoReal || 0).toFixed(1)}</td>
+        <td>
+          ${cerrada ? "—" : `
+            <div class="input-row">
+              <input type="number" step="0.5" min="0" value="${Number(t.tiempoReal || 0)}" style="width:76px" data-horas-input="${escapeHtml(t.codigo)}" aria-label="Horas reales de ${escapeHtml(t.codigo)}" />
+              <select data-estado-select="${escapeHtml(t.codigo)}" aria-label="Estado de ${escapeHtml(t.codigo)}">
+                <option value="pendiente"${t.estado === "pendiente" ? " selected" : ""}>pendiente</option>
+                <option value="en proceso"${t.estado === "en proceso" ? " selected" : ""}>en proceso</option>
+                <option value="bloqueada"${t.estado === "bloqueada" ? " selected" : ""}>bloqueada</option>
+                <option value="completada">completada</option>
+              </select>
+              <button type="button" class="button button--primary button--sm" data-guardar-tarea="${escapeHtml(t.codigo)}">Guardar</button>
+            </div>
+          `}
+        </td>
+      </tr>`;
+    }).join("");
+    toolbar.hidden = listaTareas.length === 0;
+    tabla.hidden = filtradas.length === 0;
+    setBannerState(estadoLista, filtradas.length === 0 ? "No hay tareas para mostrar." : `${filtradas.length} tarea(s) en el proyecto.`, filtradas.length === 0 ? "info" : "ok", { beforeTable: true });
+  }
+
+  async function cargarDetalleYTareas() {
+    const cod = selectProyecto.value;
+    if (!cod) {
+      resumenProyecto.hidden = true;
+      tabla.hidden = true;
+      toolbar.hidden = true;
+      return;
+    }
+    try {
+      const [proyecto, tareas] = await Promise.all([
+        apiOperaciones(`api/proyectos/${encodeURIComponent(cod)}`),
+        apiOperaciones(`api/proyectos/${encodeURIComponent(cod)}/tareas`)
+      ]);
+      resumenProyecto.hidden = false;
+      resumenProyecto.innerHTML = `<span class="field-label">Acumulado del proyecto</span>
+        <strong>${Number(proyecto.horasAcumuladas || 0).toFixed(1)} hs reales · $${Number(proyecto.costoAcumulado || 0).toFixed(2)}</strong>`;
+      listaTareas = Array.isArray(tareas) ? tareas : [];
+      paginacion.setPage(0);
+      renderizarTareas();
+    } catch (error) {
+      setBannerState(estadoLista, `No se pudieron cargar las tareas: ${error.message}`, "error", { beforeTable: true });
+    }
+  }
+
+  selectProyecto?.addEventListener("change", cargarDetalleYTareas);
+
+  formAlta?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const codProy = selectProyecto.value;
+    const fd = new FormData(formAlta);
+    const nombre = String(fd.get("nombre") || "").trim();
+    const empleadoLegajo = String(fd.get("empleadoLegajo") || "").trim();
+    const fechaInicio = String(fd.get("fechaInicio") || "").trim();
+    const tiempoEstimado = Number(fd.get("tiempoEstimado"));
+    const descripcion = String(fd.get("descripcion") || "").trim();
+
+    const elegir = [];
+    const completar = [];
+    if (!codProy) elegir.push("el proyecto");
+    if (!empleadoLegajo) elegir.push("el empleado responsable");
+    if (!nombre) completar.push({ conArt: "el nombre", sinArt: "nombre" });
+    if (!fechaInicio) completar.push({ conArt: "la fecha de inicio", sinArt: "fecha de inicio" });
+    if (!tiempoEstimado || tiempoEstimado <= 0) completar.push({ conArt: "el tiempo estimado", sinArt: "tiempo estimado" });
+
+    if (elegir.length > 0 || completar.length > 0) {
+      setBannerState(estadoAlta, formatearFaltantes(completar, elegir, { sufijoCompletar: "de la tarea" }), "error");
+      return;
+    }
+
+    try {
+      const creada = await apiOperaciones(`api/proyectos/${encodeURIComponent(codProy)}/tareas`, {
+        method: "POST",
+        body: { nombre, descripcion: descripcion || null, empleadoLegajo, fechaInicio, tiempoEstimado }
+      });
+      formAlta.reset();
+      setBannerState(estadoAlta, `Tarea ${creada.codigo} "${creada.nombre}" creada.`, "ok");
+      await cargarDetalleYTareas();
+    } catch (error) {
+      setBannerState(estadoAlta, `No se pudo crear la tarea: ${error.message}`, "error");
+    }
+  });
+
+  cuerpo?.addEventListener("click", async (e) => {
+    const btn = e.target.closest("[data-guardar-tarea]");
+    if (!btn) return;
+    const codProy = selectProyecto.value;
+    const codTarea = btn.dataset.guardarTarea;
+    const fila = btn.closest("tr");
+    const tiempoReal = Number(fila.querySelector(`[data-horas-input="${codTarea}"]`).value);
+    const estado = fila.querySelector(`[data-estado-select="${codTarea}"]`).value;
+
+    btn.disabled = true;
+    try {
+      await apiOperaciones(`api/proyectos/${encodeURIComponent(codProy)}/tareas/${encodeURIComponent(codTarea)}`, {
+        method: "PATCH",
+        body: { tiempoReal, estado }
+      });
+      await cargarDetalleYTareas();
+      setBannerState(estadoLista, `Tarea ${codTarea} actualizada y totales recalculados.`, "ok", { beforeTable: true });
+    } catch (error) {
+      setBannerState(estadoLista, `Error al actualizar tarea: ${error.message}`, "error", { beforeTable: true });
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  filtroEstado?.addEventListener("change", () => { paginacion.setPage(0); renderizarTareas(); });
+  orden?.addEventListener("change", () => { paginacion.setPage(0); renderizarTareas(); });
+  texto?.addEventListener("input", () => { paginacion.setPage(0); renderizarTareas(); });
+  direccion?.addEventListener("click", () => {
+    const next = direccion.dataset.direction === "asc" ? "desc" : "asc";
+    actualizarBotonDireccion(direccion, next);
+    renderizarTareas();
+  });
+
+  inicializarSelects();
+}

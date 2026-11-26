@@ -188,7 +188,7 @@
                     <span class="historia__meta">Squad 7 · Implementaciones</span>
                   </div>
                   <div class="historia__footer">
-                    <span class="badge badge--warn">En integración</span>
+                    <span class="badge badge--ok">Conectada</span>
                     <a class="text-button" href="?espacio=empleados">Ver empleados →</a>
                   </div>
                 </article>
@@ -200,7 +200,7 @@
                     <span class="historia__meta">Squad 7 · Implementaciones</span>
                   </div>
                   <div class="historia__footer">
-                    <span class="badge badge--warn">En integración</span>
+                    <span class="badge badge--ok">Conectada</span>
                     <a class="text-button" href="?espacio=pedir-proyecto">Pedir proyecto →</a>
                   </div>
                 </article>
@@ -408,16 +408,22 @@
                     <input id="proyecto-nombre" name="nombre" type="text" maxlength="200" required placeholder="Ej. Implementación Producto Alfa v2.1 - Cliente Demo S.A." data-testid="input-proyecto-nombre" />
                   </div>
                   <div class="form-field">
-                    <label class="field-label" for="proyecto-cliente">Código de cliente *</label>
-                    <input id="proyecto-cliente" name="clienteCodigo" type="text" maxlength="20" required placeholder="Ej. CLI-001" data-testid="input-proyecto-cliente" />
+                    <label class="field-label" for="proyecto-producto">Producto *</label>
+                    <select id="proyecto-producto" name="productoCodigo" required data-testid="input-proyecto-producto">
+                      <option value="">Cargando productos…</option>
+                    </select>
                   </div>
                   <div class="form-field">
-                    <label class="field-label" for="proyecto-producto">Código de producto *</label>
-                    <input id="proyecto-producto" name="productoCodigo" type="text" maxlength="20" required placeholder="Ej. PROD-001" data-testid="input-proyecto-producto" />
+                    <label class="field-label" for="proyecto-version">Versión *</label>
+                    <select id="proyecto-version" name="versionNumero" required disabled data-testid="input-proyecto-version">
+                      <option value="">Elegí primero un producto</option>
+                    </select>
                   </div>
                   <div class="form-field">
-                    <label class="field-label" for="proyecto-version">Versión del producto *</label>
-                    <input id="proyecto-version" name="versionNumero" type="text" maxlength="20" required placeholder="Ej. 2.1" data-testid="input-proyecto-version" />
+                    <label class="field-label" for="proyecto-cliente">Cliente *</label>
+                    <select id="proyecto-cliente" name="clienteCodigo" required disabled data-testid="input-proyecto-cliente">
+                      <option value="">Elegí primero una versión</option>
+                    </select>
                   </div>
                   <div class="form-field">
                     <label class="field-label" for="proyecto-tipo">Tipo de implementación</label>
@@ -454,32 +460,220 @@
           <section class="view space" id="proyectos" data-view="proyectos" data-testid="espacio-proyectos" aria-labelledby="proyectos-title" tabindex="-1">
             <header class="space__header space__header--row">
               <div>
-                <p class="eyebrow">CONSULTA · SQUAD 7</p>
+                <p class="eyebrow">CONSULTA Y GESTIÓN · SQUAD 7</p>
                 <h2 id="proyectos-title">Proyectos</h2>
-                <p class="space__lead">Seguimiento de proyectos activos, horas imputadas y costos acumulados.</p>
+                <p class="space__lead">Seguimiento de proyectos de implementación, estados, horas imputadas y costos acumulados.</p>
               </div>
               <a class="button button--primary" href="?espacio=pedir-proyecto">Pedir proyecto</a>
             </header>
-            <div class="empty-state">
-              <span class="badge badge--warn">En preparación</span>
-              <h3>Módulo previsto para la próxima integración</h3>
-              <p>Acá se listarán los proyectos de implementación registrados en el Squad 7 junto con su estado, horas imputadas y resumen de costos (HU-05).</p>
+
+            <div class="panel">
+              <div class="panel__header">
+                <div>
+                  <h3>Listado de proyectos</h3>
+                  <p>Consultá horas acumuladas, costos y gestioná el ciclo de vida de cada implementación.</p>
+                </div>
+                <button id="cargar-proyectos" class="button button--primary" type="button" data-testid="cargar-proyectos">Actualizar listado</button>
+              </div>
+
+              <div id="proyectos-toolbar" class="table-toolbar">
+                <form id="form-buscar-proyectos" class="toolbar-form" data-testid="form-buscar-proyectos" novalidate>
+                  <div class="toolbar-grid">
+                    <div class="form-field">
+                      <label class="field-label" for="proyectos-filtro-estado">Estado</label>
+                      <select id="proyectos-filtro-estado" data-testid="select-estado-proyectos">
+                        <option value="">Todos</option>
+                        <option value="nuevo">Nuevo</option>
+                        <option value="en proceso">En proceso</option>
+                        <option value="bloqueado">Bloqueado</option>
+                        <option value="finalizado">Finalizado</option>
+                        <option value="cancelado">Cancelado</option>
+                      </select>
+                    </div>
+                    <div class="form-field">
+                      <label class="field-label" for="proyectos-orden">Ordenar por</label>
+                      <select id="proyectos-orden" data-testid="select-orden-proyectos">
+                        <option value="codigo">Código</option>
+                        <option value="nombre">Nombre alfabéticamente</option>
+                        <option value="horas">Horas acumuladas</option>
+                        <option value="costo">Costo acumulado</option>
+                      </select>
+                    </div>
+                    <div class="form-field toolbar-grid__dir">
+                      <span class="field-label">Dirección</span>
+                      <button id="proyectos-direccion" class="dir-toggle" type="button" data-direction="asc" data-testid="toggle-direccion-proyectos" aria-label="Cambiar dirección de ordenamiento" title="Invertir orden">
+                        <svg class="dir-toggle__icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/>
+                        </svg>
+                        <span class="dir-toggle__text">Ascendente</span>
+                      </button>
+                    </div>
+                    <div class="form-field toolbar-grid__search">
+                      <label class="field-label" for="proyectos-texto">Buscar por código, nombre, cliente o producto</label>
+                      <input id="proyectos-texto" type="search" maxlength="150" placeholder="Ej. IMP-001, ERP, cliente…" data-testid="input-buscar-proyectos" />
+                    </div>
+                  </div>
+                </form>
+                <div id="proyectos-paginacion-top" class="pagination-bar pagination-bar--embedded" data-pagination="proyectos" hidden></div>
+              </div>
+
+              <p id="estado-proyectos" class="status-banner status-banner--before-table loading" data-testid="estado-proyectos" role="status" aria-live="polite" hidden></p>
+
+              <div id="tabla-proyectos" class="table-wrap" data-testid="tabla-proyectos" hidden>
+                <table aria-label="Proyectos de implementación">
+                  <thead>
+                    <tr>
+                      <th scope="col">Código</th>
+                      <th scope="col">Proyecto</th>
+                      <th scope="col">Producto / Versión</th>
+                      <th scope="col">Estado</th>
+                      <th scope="col" class="table-cell--num">Horas acum.</th>
+                      <th scope="col" class="table-cell--num">Costo acum.</th>
+                      <th scope="col">Acciones</th>
+                    </tr>
+                  </thead>
+                  <tbody id="proyectos-body" data-testid="proyectos-body"></tbody>
+                </table>
+              </div>
+              <div id="proyectos-paginacion-bottom" class="pagination-bar pagination-bar--bottom" data-pagination="proyectos" hidden></div>
             </div>
           </section>
 
           <section class="view space" id="tareas" data-view="tareas" data-testid="espacio-tareas" aria-labelledby="tareas-title" tabindex="-1">
             <header class="space__header space__header--row">
               <div>
-                <p class="eyebrow">CONSULTA · SQUAD 7</p>
-                <h2 id="tareas-title">Tareas</h2>
-                <p class="space__lead">Gestión de tareas por proyecto, responsables e imputación de horas trabajadas.</p>
+                <p class="eyebrow">GESTIÓN OPERATIVA · SQUAD 7</p>
+                <h2 id="tareas-title">Tareas e imputación de horas</h2>
+                <p class="space__lead">Creá tareas de implementación, asigná responsables e imputá el tiempo real trabajado (HU-03, HU-04, HU-06).</p>
               </div>
-              <a class="button button--outline" href="?espacio=empleados">Ver empleados</a>
+              <a class="button button--outline" href="?espacio=proyectos">Ver proyectos</a>
             </header>
-            <div class="empty-state">
-              <span class="badge badge--warn">En preparación</span>
-              <h3>Módulo previsto para la próxima integración</h3>
-              <p>Acá se gestionarán las tareas de cada proyecto y la imputación de horas de los empleados asignados (HU-04).</p>
+
+            <div class="panel">
+              <div class="panel__header">
+                <div>
+                  <h3>Proyecto seleccionado</h3>
+                  <p>Elegí un proyecto para consultar sus tareas, horas acumuladas y costo total.</p>
+                </div>
+              </div>
+              <div class="user-context-bar">
+                <div class="form-field user-context-bar__field">
+                  <label class="field-label" for="tareas-proyecto-select">Proyecto *</label>
+                  <select id="tareas-proyecto-select" data-testid="select-proyecto-tareas">
+                    <option value="">Cargando proyectos…</option>
+                  </select>
+                </div>
+                <div id="tareas-resumen-proyecto" class="form-field" hidden></div>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel__header">
+                <div>
+                  <h3>Nueva tarea de implementación</h3>
+                  <p>Asigná un empleado responsable (desde Squad 7) y el tiempo estimado en horas.</p>
+                </div>
+              </div>
+              <form id="form-alta-tarea" class="project-form" data-testid="form-alta-tarea" novalidate>
+                <div class="form-grid">
+                  <div class="form-field">
+                    <label class="field-label" for="tarea-nombre">Nombre de la tarea *</label>
+                    <input id="tarea-nombre" name="nombre" type="text" maxlength="120" placeholder="Ej. Configuración inicial" data-testid="input-tarea-nombre" />
+                  </div>
+                  <div class="form-field">
+                    <label class="field-label" for="tarea-responsable">Responsable *</label>
+                    <select id="tarea-responsable" name="empleadoLegajo" data-testid="select-tarea-responsable">
+                      <option value="">Elegí un empleado</option>
+                    </select>
+                  </div>
+                  <div class="form-field">
+                    <label class="field-label" for="tarea-fecha-inicio">Fecha de inicio *</label>
+                    <input id="tarea-fecha-inicio" name="fechaInicio" type="date" data-testid="input-tarea-fecha-inicio" />
+                  </div>
+                  <div class="form-field">
+                    <label class="field-label" for="tarea-tiempo-estimado">Tiempo estimado (hs) *</label>
+                    <input id="tarea-tiempo-estimado" name="tiempoEstimado" type="number" step="0.5" min="0.5" placeholder="Ej. 8" data-testid="input-tarea-tiempo-estimado" />
+                  </div>
+                  <div class="form-field form-field--full">
+                    <label class="field-label" for="tarea-descripcion">Descripción *</label>
+                    <input id="tarea-descripcion" name="descripcion" type="text" maxlength="500" placeholder="Detalle opcional de la tarea" data-testid="input-tarea-descripcion" />
+                  </div>
+                </div>
+                <div class="form-actions">
+                  <button id="crear-tarea" class="button button--primary" type="submit" data-testid="crear-tarea">Crear tarea</button>
+                  <span class="required-note">(*) Campo obligatorio</span>
+                </div>
+              </form>
+              <p id="estado-alta-tarea" class="status-banner loading" data-testid="estado-alta-tarea" role="status" aria-live="polite" hidden></p>
+            </div>
+
+            <div class="panel">
+              <div class="panel__header">
+                <div>
+                  <h3>Tareas del proyecto</h3>
+                  <p>Actualizá el estado o imputá horas reales para recalcular el costo acumulado del proyecto.</p>
+                </div>
+              </div>
+
+              <div id="tareas-toolbar" class="table-toolbar" hidden>
+                <form id="form-buscar-tareas" class="toolbar-form" data-testid="form-buscar-tareas" novalidate>
+                  <div class="toolbar-grid">
+                    <div class="form-field">
+                      <label class="field-label" for="tareas-filtro-estado">Estado</label>
+                      <select id="tareas-filtro-estado" data-testid="select-estado-tareas">
+                        <option value="">Todos</option>
+                        <option value="pendiente">Pendiente</option>
+                        <option value="en proceso">En proceso</option>
+                        <option value="bloqueada">Bloqueada</option>
+                        <option value="completada">Completada</option>
+                        <option value="cancelada">Cancelada</option>
+                      </select>
+                    </div>
+                    <div class="form-field">
+                      <label class="field-label" for="tareas-orden">Ordenar por</label>
+                      <select id="tareas-orden" data-testid="select-orden-tareas">
+                        <option value="codigo">Código</option>
+                        <option value="nombre">Nombre</option>
+                        <option value="tiempoReal">Horas reales</option>
+                      </select>
+                    </div>
+                    <div class="form-field toolbar-grid__dir">
+                      <span class="field-label">Dirección</span>
+                      <button id="tareas-direccion" class="dir-toggle" type="button" data-direction="asc" data-testid="toggle-direccion-tareas" aria-label="Cambiar dirección de ordenamiento">
+                        <svg class="dir-toggle__icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/>
+                        </svg>
+                        <span class="dir-toggle__text">Ascendente</span>
+                      </button>
+                    </div>
+                    <div class="form-field toolbar-grid__search">
+                      <label class="field-label" for="tareas-texto">Buscar por código, nombre o responsable</label>
+                      <input id="tareas-texto" type="search" maxlength="120" placeholder="Ej. TAR-001, Ana…" data-testid="input-buscar-tareas" />
+                    </div>
+                  </div>
+                </form>
+                <div id="tareas-paginacion-top" class="pagination-bar pagination-bar--embedded" data-pagination="tareas" hidden></div>
+              </div>
+
+              <p id="estado-tareas" class="status-banner status-banner--before-table loading" data-testid="estado-tareas" role="status" aria-live="polite" hidden></p>
+
+              <div id="tabla-tareas" class="table-wrap" data-testid="tabla-tareas" hidden>
+                <table aria-label="Tareas del proyecto">
+                  <thead>
+                    <tr>
+                      <th scope="col">Código</th>
+                      <th scope="col">Tarea</th>
+                      <th scope="col">Responsable</th>
+                      <th scope="col">Estado</th>
+                      <th scope="col" class="table-cell--num">Estimado (hs)</th>
+                      <th scope="col" class="table-cell--num">Real (hs)</th>
+                      <th scope="col">Imputar / Estado</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tareas-body" data-testid="tareas-body"></tbody>
+                </table>
+              </div>
+              <div id="tareas-paginacion-bottom" class="pagination-bar pagination-bar--bottom" data-pagination="tareas" hidden></div>
             </div>
           </section>
 
