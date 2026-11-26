@@ -3,49 +3,91 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#10212b" />
-    <title>Plataforma PSA — Gestión Operativa y de Productos</title>
-    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <meta name="theme-color" content="#092147" />
+    <title>Plataforma PSA — Producto e Implementaciones</title>
+    <link rel="icon" type="image/svg+xml" href="./assets/logo_psa_compact.svg" />
     <link rel="stylesheet" href="./styles.css" />
     <script>
-      const espacios = ["portal-ideas", "idea", "pedir-proyecto", "proyectos", "tareas", "empleados", "catalogo"];
+      const espacios = ["portal-ideas", "publicar-idea", "pedir-proyecto", "proyectos", "tareas", "empleados", "catalogo", "alta-catalogo"];
       const espacio = new URLSearchParams(location.search).get("espacio");
       if (espacios.includes(espacio)) document.documentElement.dataset.espacio = espacio;
+      try {
+        const savedTheme = localStorage.getItem("psa_theme");
+        if (savedTheme === "dark" || (!savedTheme && matchMedia("(prefers-color-scheme: dark)").matches)) {
+          document.documentElement.dataset.theme = "dark";
+        }
+      } catch {}
     </script>
   </head>
   <body>
-    <div class="app-shell">
-      <header class="topbar">
-        <a class="brand" href="#inicio" aria-label="Inicio de la Plataforma PSA">
-          <span class="brand__mark" aria-hidden="true">PSA</span>
-          <span><small>GESTIÓN OPERATIVA Y DE PRODUCTOS</small><strong id="tribe-title">Plataforma PSA</strong></span>
-        </a>
-        <nav aria-label="Navegación principal">
-          <a href="#inicio" data-testid="nav-inicio" aria-current="page">Inicio</a>
-          <a href="#recorrido" data-testid="nav-recorrido">Recorrido</a>
-          <a href="#historias" data-testid="nav-historias">Historias</a>
-          <a href="#diagnostico" data-testid="nav-diagnostico">Diagnóstico</a>
-        </nav>
-        <div id="backend-status" class="header-status" aria-label="Estado de los backends" aria-live="polite"></div>
-      </header>
+    <header class="topbar">
+      <div class="topbar__inner">
+        <div class="header-left">
+          <a class="brand" href="#inicio" aria-label="Inicio de la Plataforma PSA" draggable="false">
+            <img src="./assets/logo_psa_compact.svg" alt="Plataforma PSA" class="brand__logo" width="60" height="51" draggable="false" />
+          </a>
+          <nav aria-label="Navegación principal">
+            <span class="nav-indicator" aria-hidden="true"></span>
+            <a href="#inicio" data-testid="nav-inicio" aria-current="page">Inicio</a>
+            <a href="#recorrido" data-testid="nav-recorrido">Recorrido</a>
+            <a href="#historias" data-testid="nav-historias">Historias</a>
+          </nav>
+        </div>
+        <div class="header-right">
+          <a href="#diagnostico" class="status-link" data-testid="nav-diagnostico" aria-expanded="false">
+            <span id="health-summary-dot" class="status-dot status-dot--pending" aria-hidden="true"></span>
+            <span>Consultar estado</span>
+          </a>
+          <button id="theme-toggle" class="theme-bubble" type="button" role="switch" aria-checked="false" aria-label="Cambiar a modo oscuro" title="Cambiar a modo oscuro" data-testid="theme-toggle">🌙</button>
+        </div>
+      </div>
+      <section id="diagnostico" class="diagnostics-popover" aria-labelledby="diagnostics-title" aria-hidden="true">
+        <div class="diagnostics-popover__header">
+          <div>
+            <p class="eyebrow">ESTADO DE SERVICIOS</p>
+            <h2 id="diagnostics-title">Diagnóstico de backends</h2>
+          </div>
+        </div>
+        <p class="diagnostics-popover__desc">Se actualiza automáticamente cada 30 segundos y al abrir cada pantalla.</p>
+        <div id="backends" class="service-list" aria-live="polite">
+          <p class="loading">Cargando configuración de servicios…</p>
+        </div>
+        <div class="diagnostics-popover__footer">
+          <p id="last-updated" class="diagnostics__updated" aria-live="polite"></p>
+          <button id="refresh-button" class="button button--primary button--sm" type="button" data-testid="actualizar-diagnostico">Actualizar estado</button>
+        </div>
+      </section>
+    </header>
 
+    <div class="app-shell">
       <div class="app-body">
         <aside class="sidebar" aria-label="Panel de módulos">
           <div class="sidebar__header">
-            <p class="eyebrow">MÓDULOS</p>
-            <p>Recorré las siete vistas de la plataforma.</p>
+            <p class="eyebrow">CONSULTA</p>
           </div>
-          <nav class="sidebar__nav" aria-label="Módulos de la plataforma">
-            <a class="sidebar__link" href="?espacio=portal-ideas" data-view-target="portal-ideas" data-testid="nav-portal-ideas" aria-controls="portal-ideas"><span class="sidebar__index" aria-hidden="true">01</span><span>Portal de ideas</span></a>
-            <a class="sidebar__link" href="?espacio=idea" data-view-target="idea" data-testid="nav-idea" aria-controls="idea"><span class="sidebar__index" aria-hidden="true">02</span><span>Idea</span></a>
-            <a class="sidebar__link" href="?espacio=pedir-proyecto" data-view-target="pedir-proyecto" data-testid="nav-pedir-proyecto" aria-controls="pedir-proyecto"><span class="sidebar__index" aria-hidden="true">03</span><span>Pedir proyecto</span></a>
-            <a class="sidebar__link" href="?espacio=proyectos" data-view-target="proyectos" data-testid="nav-proyectos" aria-controls="proyectos"><span class="sidebar__index" aria-hidden="true">04</span><span>Proyectos</span></a>
-            <a class="sidebar__link" href="?espacio=tareas" data-view-target="tareas" data-testid="nav-tareas" aria-controls="tareas"><span class="sidebar__index" aria-hidden="true">05</span><span>Tareas</span></a>
-            <a class="sidebar__link" href="?espacio=empleados" data-view-target="empleados" data-testid="nav-empleados" aria-controls="empleados"><span class="sidebar__index" aria-hidden="true">06</span><span>Empleados</span></a>
-            <a class="sidebar__link" href="?espacio=catalogo" data-view-target="catalogo" data-testid="nav-catalogo" aria-controls="catalogo"><span class="sidebar__index" aria-hidden="true">07</span><span>Catálogo de productos</span></a>
+          <nav class="sidebar__nav" aria-label="Vistas de consulta">
+            <a class="sidebar__link" href="?espacio=portal-ideas" data-view-target="portal-ideas" data-testid="nav-portal-ideas" aria-controls="portal-ideas"><svg class="sidebar__icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg><span>Portal de ideas</span></a>
+            <a class="sidebar__link" href="?espacio=catalogo" data-view-target="catalogo" data-testid="nav-catalogo" aria-controls="catalogo"><svg class="sidebar__icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg><span>Catálogo de productos y versiones</span></a>
+            <a class="sidebar__link" href="?espacio=proyectos" data-view-target="proyectos" data-testid="nav-proyectos" aria-controls="proyectos"><svg class="sidebar__icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg><span>Proyectos</span></a>
+            <a class="sidebar__link" href="?espacio=tareas" data-view-target="tareas" data-testid="nav-tareas" aria-controls="tareas"><svg class="sidebar__icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/><path d="M13 6h8"/><path d="M13 12h8"/><path d="M13 18h8"/></svg><span>Tareas</span></a>
+            <a class="sidebar__link" href="?espacio=empleados" data-view-target="empleados" data-testid="nav-empleados" aria-controls="empleados"><svg class="sidebar__icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><span>Empleados</span></a>
           </nav>
-          <p class="sidebar__note">Portal de ideas, Idea y Catálogo usan el backend del Squad 9; Pedir proyecto y Empleados, el del Squad 7.</p>
-          <div class="sidebar__resizer" role="separator" aria-orientation="vertical" aria-label="Ancho del menú lateral" aria-valuemin="140" aria-valuemax="380" aria-valuenow="180" tabindex="0" data-testid="sidebar-resizer"></div>
+
+          <hr class="sidebar__divider" />
+
+          <div class="sidebar__header">
+            <p class="eyebrow">PUBLICACIÓN Y ALTA</p>
+          </div>
+          <nav class="sidebar__nav" aria-label="Vistas de publicación y alta">
+            <a class="sidebar__link" href="?espacio=publicar-idea" data-view-target="publicar-idea" data-testid="nav-idea" aria-controls="vista-publicar-idea"><svg class="sidebar__icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.376 3.622a1 1 0 0 1 3.002 3.002L7.368 18.635a2 2 0 0 1-.855.506l-2.872.838a.5.5 0 0 1-.62-.62l.838-2.872a2 2 0 0 1 .506-.854z"/></svg><span>Publicar una idea</span></a>
+            <a class="sidebar__link" href="?espacio=alta-catalogo" data-view-target="alta-catalogo" data-testid="nav-alta-catalogo" aria-controls="alta-catalogo"><svg class="sidebar__icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M8 12h8"/><path d="M12 8v8"/></svg><span>Dar de alta productos y versiones</span></a>
+            <a class="sidebar__link" href="?espacio=pedir-proyecto" data-view-target="pedir-proyecto" data-testid="nav-pedir-proyecto" aria-controls="pedir-proyecto"><svg class="sidebar__icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 10v6"/><path d="M9 13h6"/><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg><span>Pedir proyecto</span></a>
+          </nav>
+
+          <div class="sidebar__note">
+            <p><strong>Squad 9:</strong> Portal de ideas, Catálogo de productos y versiones, Publicar una idea y Dar de alta productos y versiones.</p>
+            <p><strong>Squad 7:</strong> Proyectos, Tareas, Empleados y Pedir proyecto.</p>
+          </div>
         </aside>
 
         <main id="main-content">
@@ -53,93 +95,265 @@
             <section id="inicio" class="hero" aria-labelledby="hero-title">
               <div class="hero__copy">
                 <p class="eyebrow">PLATAFORMA PSA · TRIBU D</p>
-                <h1 id="hero-title">Operaciones y productos,<br /><em>en una sola plataforma.</em></h1>
-                <p class="hero__lead">La Plataforma PSA reúne proyectos, horas e implementaciones del Squad 7 con el catálogo de productos, versiones y portal de ideas del Squad 9. Una sola experiencia para todo el producto.</p>
-                <a class="button button--primary" href="#recorrido" data-testid="iniciar-recorrido">Explorar las historias <span aria-hidden="true">↗</span></a>
+                <h1 id="hero-title">Producto e implementaciones,<br /><em>en una sola plataforma.</em></h1>
+                <p class="hero__lead">La Plataforma PSA reúne el catálogo de productos, versiones y portal de ideas del Squad 9 con proyectos, empleados e implementaciones del Squad 7.</p>
+                <div class="hero__actions">
+                  <a class="button button--primary" href="#recorrido" data-testid="iniciar-recorrido">Ver recorrido <span aria-hidden="true">↓</span></a>
+                  <a class="button button--outline" href="?espacio=portal-ideas">Ir al Portal de ideas</a>
+                </div>
               </div>
-              <div class="hero__visual" aria-label="Módulos integrados de la Plataforma PSA">
-                <div class="orbit orbit--one"></div><div class="orbit orbit--two"></div>
-                <div class="node node--center"><span>PLATAFORMA</span><strong>PSA</strong></div>
-                <div class="node node--a"><span>SQUAD 7</span><strong>Horas y proyectos</strong></div>
-                <div class="node node--b"><span>SQUAD 9</span><strong>Productos e ideas</strong></div>
+              <div class="quick-access" aria-label="Accesos rápidos a módulos integrados">
+                <div class="quick-access__header">
+                  <div>
+                    <p class="eyebrow">ACCESOS RÁPIDOS</p>
+                    <strong>Módulos operativos</strong>
+                  </div>
+                  <span class="badge badge--teal">Tribu D</span>
+                </div>
+                <div class="quick-access__grid">
+                  <a class="quick-card" href="?espacio=portal-ideas">
+                    <span class="quick-card__squad">Squad 9 · Consulta</span>
+                    <strong>Portal de ideas</strong>
+                    <small>Filtrar y votar propuestas</small>
+                  </a>
+                  <a class="quick-card" href="?espacio=catalogo">
+                    <span class="quick-card__squad">Squad 9 · Consulta</span>
+                    <strong>Catálogo</strong>
+                    <small>Productos y versiones vigentes</small>
+                  </a>
+                  <a class="quick-card" href="?espacio=pedir-proyecto">
+                    <span class="quick-card__squad">Squad 7 · Alta</span>
+                    <strong>Pedir proyecto</strong>
+                    <small>Registrar implementación</small>
+                  </a>
+                  <a class="quick-card" href="?espacio=empleados">
+                    <span class="quick-card__squad">Squad 7 · Consulta</span>
+                    <strong>Empleados</strong>
+                    <small>Listado y costo por hora</small>
+                  </a>
+                </div>
               </div>
             </section>
 
             <section id="recorrido" class="journey" aria-labelledby="journey-title">
-              <div class="section-heading"><p class="eyebrow">RECORRIDO PRINCIPAL</p><h2 id="journey-title">Las seis historias del primer corte</h2><p>HU-04, HU-05, HU-10, HU-11, HU-18 y HU-19, según la visión de la Tribu D. Los controles de cada operación se definirán cuando se confirmen los contratos con los backends.</p></div>
+              <div class="section-heading">
+                <p class="eyebrow">RECORRIDO INTEGRADO</p>
+                <h2 id="journey-title">Flujo de la demo entre ambos squads</h2>
+                <p>Recorrido de punta a punta entre Producto (Squad 9) e Implementaciones (Squad 7), junto con un acceso rápido de consulta.</p>
+              </div>
               <ol class="journey__steps">
-                <li><span>01</span><div><h3>Elegir un circuito de negocio</h3><p>Explorá las capacidades priorizadas de Operaciones (Squad 7) y de Productos (Squad 9).</p><button type="button" class="text-button" data-testid="accion-explorar">Ver historias priorizadas <span aria-hidden="true">→</span></button></div></li>
-                <li><span>02</span><div><h3>Completar una acción</h3><p>El ingreso de datos de cada historia se incorporará en una iteración posterior, cuando estén confirmados los contratos HTTP/JSON.</p>
-                  <!-- PENDIENTE: controles y data-testid de HU-04, HU-05, HU-10, HU-11, HU-18 y HU-19. Mantener campo-accion y accion-continuar hasta entonces. -->
-                  <label class="field-label" for="accion-input">Dato provisional del recorrido</label><div class="input-row"><input id="accion-input" type="text" placeholder="Ingresá un valor" data-testid="campo-accion" /><button type="button" class="button button--dark" data-testid="accion-continuar">Continuar</button></div></div></li>
-                <li><span>03</span><div><h3>Ver el resultado</h3><p>La plataforma mostrará la confirmación, los datos obtenidos o un error comprensible.</p><div class="result" data-testid="resultado-recorrido" role="status">El resultado aparece acá.</div></div></li>
+                <li>
+                  <span>01</span>
+                  <div>
+                    <h3>Revisar el alcance del corte</h3>
+                    <p>Consultá las seis historias priorizadas de Producto (Squad 9) e Implementaciones (Squad 7) y accedé directo a cada vista.</p>
+                    <button type="button" class="text-button" data-testid="accion-explorar">Ver historias priorizadas <span aria-hidden="true">→</span></button>
+                  </div>
+                </li>
+                <li>
+                  <span>02</span>
+                  <div>
+                    <h3>Probar una consulta rápida</h3>
+                    <p>Ingresá un término para buscar en el Portal de ideas o comprobar el flujo del recorrido.</p>
+                    <label class="field-label" for="accion-input">Término de búsqueda</label>
+                    <div class="input-row">
+                      <input id="accion-input" type="text" placeholder="Ej. Excel, CRM, reportes…" data-testid="campo-accion" />
+                      <button type="button" class="button button--dark" data-testid="accion-continuar">Continuar</button>
+                    </div>
+                  </div>
+                </li>
+                <li>
+                  <span>03</span>
+                  <div>
+                    <h3>Ver el resultado</h3>
+                    <p>Confirmación de la acción y acceso directo al módulo correspondiente.</p>
+                    <div class="result" data-testid="resultado-recorrido" role="status">Ingresá un término arriba para continuar.</div>
+                  </div>
+                </li>
               </ol>
             </section>
 
             <section id="historias" class="historias" aria-labelledby="historias-title">
-              <div class="section-heading"><p class="eyebrow">PRIMER CORTE DEMOSTRABLE</p><h2 id="historias-title">Historias priorizadas</h2><p>Detalle de <code>docs/requisitos/historias-usuario.md</code>. La interfaz está prevista; las operaciones todavía no están conectadas a los backends.</p></div>
-              <div class="historias__grid">
-                <article class="historia"><span class="historia__id">HU-04</span><div><h3>Imputar horas trabajadas</h3><p>Registrar las horas de un empleado en un proyecto al que está asignado.</p><span class="historia__meta">Squad 7 · Gestión Operativa</span></div><span class="historia__state">Sin conectar</span></article>
-                <article class="historia"><span class="historia__id">HU-05</span><div><h3>Consultar horas y costos</h3><p>Ver el resumen de horas y costos acumulados de un proyecto.</p><span class="historia__meta">Squad 7 · Gestión Operativa</span></div><span class="historia__state">Sin conectar</span></article>
-                <article class="historia"><span class="historia__id">HU-10</span><div><h3>Registrar un producto</h3><p>Dar de alta un producto en el catálogo de la Plataforma PSA.</p><span class="historia__meta">Squad 9 · Productos</span></div><span class="historia__state">Sin conectar</span></article>
-                <article class="historia"><span class="historia__id">HU-11</span><div><h3>Registrar una versión</h3><p>Asociar una nueva versión al producto correspondiente.</p><span class="historia__meta">Squad 9 · Productos</span></div><span class="historia__state">Sin conectar</span></article>
-                <article class="historia"><span class="historia__id">HU-18</span><div><h3>Publicar una idea</h3><p>Publicar una idea de funcionalidad en el portal de ideas.</p><span class="historia__meta">Squad 9 · Portal de ideas</span></div><span class="historia__state">Sin conectar</span></article>
-                <article class="historia"><span class="historia__id">HU-19</span><div><h3>Votar una idea</h3><p>Respaldar con el voto una idea publicada por otro cliente.</p><span class="historia__meta">Squad 9 · Portal de ideas</span></div><span class="historia__state">Sin conectar</span></article>
+              <div class="section-heading">
+                <p class="eyebrow">PRIMER CORTE DEMOSTRABLE</p>
+                <h2 id="historias-title">Historias priorizadas</h2>
+                <p>Detalle de <code>docs/requisitos/historias-usuario.md</code>. Accedé directo a los módulos conectados desde cada tarjeta o desde el panel lateral.</p>
               </div>
-            </section>
-
-            <section id="diagnostico" class="diagnostics" aria-labelledby="diagnostics-title">
-              <div class="diagnostics__intro"><p class="eyebrow">HERRAMIENTA DE SOPORTE</p><h2 id="diagnostics-title">Diagnóstico de servicios</h2><p>La disponibilidad ayuda a resolver problemas de integración; no reemplaza la prueba del recorrido del producto.</p><button id="refresh-button" class="button button--outline" type="button" data-testid="actualizar-diagnostico">Actualizar estado</button></div>
-              <div id="backends" class="service-list" aria-live="polite"><p class="loading">Cargando configuración de servicios…</p></div>
-              <p id="last-updated" class="diagnostics__updated" aria-live="polite"></p>
+              <div class="historias__grid">
+                <article class="historia">
+                  <span class="historia__id">HU-04</span>
+                  <div>
+                    <h3>Imputar horas trabajadas</h3>
+                    <p>Registrar las horas de un empleado en un proyecto al que está asignado.</p>
+                    <span class="historia__meta">Squad 7 · Implementaciones</span>
+                  </div>
+                  <div class="historia__footer">
+                    <span class="badge badge--warn">En integración</span>
+                    <a class="text-button" href="?espacio=empleados">Ver empleados →</a>
+                  </div>
+                </article>
+                <article class="historia">
+                  <span class="historia__id">HU-05</span>
+                  <div>
+                    <h3>Consultar horas y costos</h3>
+                    <p>Ver el resumen de horas y costos acumulados de un proyecto.</p>
+                    <span class="historia__meta">Squad 7 · Implementaciones</span>
+                  </div>
+                  <div class="historia__footer">
+                    <span class="badge badge--warn">En integración</span>
+                    <a class="text-button" href="?espacio=pedir-proyecto">Pedir proyecto →</a>
+                  </div>
+                </article>
+                <article class="historia">
+                  <span class="historia__id">HU-10</span>
+                  <div>
+                    <h3>Registrar un producto</h3>
+                    <p>Dar de alta un producto en el catálogo de la Plataforma PSA.</p>
+                    <span class="historia__meta">Squad 9 · Producto</span>
+                  </div>
+                  <div class="historia__footer">
+                    <span class="badge badge--ok">Conectada</span>
+                    <a class="text-button" href="?espacio=alta-catalogo">Dar de alta producto →</a>
+                  </div>
+                </article>
+                <article class="historia">
+                  <span class="historia__id">HU-11</span>
+                  <div>
+                    <h3>Registrar una versión</h3>
+                    <p>Asociar una nueva versión al producto correspondiente.</p>
+                    <span class="historia__meta">Squad 9 · Producto</span>
+                  </div>
+                  <div class="historia__footer">
+                    <span class="badge badge--ok">Conectada</span>
+                    <a class="text-button" href="?espacio=alta-catalogo">Dar de alta versión →</a>
+                  </div>
+                </article>
+                <article class="historia">
+                  <span class="historia__id">HU-18</span>
+                  <div>
+                    <h3>Publicar una idea</h3>
+                    <p>Publicar una idea de funcionalidad en el portal de ideas.</p>
+                    <span class="historia__meta">Squad 9 · Portal de ideas</span>
+                  </div>
+                  <div class="historia__footer">
+                    <span class="badge badge--ok">Conectada</span>
+                    <a class="text-button" href="?espacio=publicar-idea">Publicar una idea →</a>
+                  </div>
+                </article>
+                <article class="historia">
+                  <span class="historia__id">HU-19</span>
+                  <div>
+                    <h3>Votar una idea</h3>
+                    <p>Respaldar con el voto una idea publicada por otro cliente.</p>
+                    <span class="historia__meta">Squad 9 · Portal de ideas</span>
+                  </div>
+                  <div class="historia__footer">
+                    <span class="badge badge--ok">Conectada</span>
+                    <a class="text-button" href="?espacio=portal-ideas">Ir al portal →</a>
+                  </div>
+                </article>
+              </div>
             </section>
           </div>
 
           <section class="view space" id="portal-ideas" data-view="portal-ideas" data-testid="espacio-portal-ideas" aria-labelledby="portal-ideas-title" tabindex="-1">
-            <header class="space__header"><p class="eyebrow">ESPACIO 01 · PORTAL DE IDEAS</p><h2 id="portal-ideas-title">Portal de ideas</h2></header>
+            <header class="space__header space__header--row">
+              <div>
+                <p class="eyebrow">CONSULTA · SQUAD 9</p>
+                <h2 id="portal-ideas-title">Portal de ideas</h2>
+                <p class="space__lead">Consultá, filtrá y votá ideas de funcionalidades propuestas por clientes.</p>
+              </div>
+              <a class="button button--primary" href="?espacio=publicar-idea" data-testid="ir-publicar-idea">Publicar idea</a>
+            </header>
             <div class="panel">
               <div class="panel__header">
-                <div><h3>Ideas de funcionalidades</h3><p>Ordenadas por votos. Solo los usuarios de un cliente pueden ver y votar ideas.</p></div>
-                <a class="button button--dark" href="?espacio=idea" data-testid="ir-publicar-idea">Publicar idea</a>
+                <div>
+                  <h3>Ideas de funcionalidades</h3>
+                  <p>Solo los usuarios de un cliente pueden ver y votar ideas.</p>
+                </div>
               </div>
-              <form id="form-buscar-ideas" class="project-form" data-testid="form-buscar-ideas" novalidate>
-                <div class="form-grid">
-                  <div class="form-field">
-                    <label class="field-label" for="ideas-usuario">Usuario que opera</label>
-                    <select id="ideas-usuario" data-testid="select-usuario-ideas"></select>
-                  </div>
-                  <div class="form-field">
-                    <label class="field-label" for="ideas-producto">Producto</label>
-                    <select id="ideas-producto" data-testid="select-producto-ideas"><option value="">Todos los productos</option></select>
-                  </div>
-                  <div class="form-field form-field--full">
-                    <label class="field-label" for="ideas-texto">Buscar en el título o la descripción</label>
-                    <input id="ideas-texto" type="search" maxlength="150" placeholder="Ej. Excel" data-testid="input-buscar-ideas" />
-                  </div>
+              <div class="user-context-bar">
+                <div class="form-field user-context-bar__field">
+                  <label class="field-label" for="ideas-usuario">Usuario que opera</label>
+                  <select id="ideas-usuario" data-testid="select-usuario-ideas"></select>
                 </div>
-                <div class="form-actions">
-                  <button id="buscar-ideas" class="button button--dark" type="submit" data-testid="buscar-ideas">Buscar</button>
-                </div>
-              </form>
-              <p id="estado-ideas" class="loading" data-testid="estado-ideas" role="status" aria-live="polite">Consultando las ideas del Squad 9…</p>
+              </div>
+
+              <div class="table-toolbar">
+                <form id="form-buscar-ideas" class="toolbar-form" data-testid="form-buscar-ideas" novalidate>
+                  <div class="toolbar-grid">
+                    <div class="form-field">
+                      <label class="field-label" for="ideas-producto">Producto</label>
+                      <select id="ideas-producto" data-testid="select-producto-ideas"><option value="">Todos</option></select>
+                    </div>
+                    <div class="form-field">
+                      <label class="field-label" for="ideas-orden">Ordenar por</label>
+                      <select id="ideas-orden" data-testid="select-orden-ideas">
+                        <option value="votos">Votos</option>
+                        <option value="creacion">Momento de creación</option>
+                        <option value="titulo">Título alfabéticamente</option>
+                        <option value="producto">Producto alfabéticamente</option>
+                        <option value="cuatrimestre">Cuatrimestre</option>
+                      </select>
+                    </div>
+                    <div class="form-field toolbar-grid__dir">
+                      <span class="field-label">Dirección</span>
+                      <button id="ideas-direccion" class="dir-toggle" type="button" data-direction="desc" data-testid="toggle-direccion-ideas" aria-label="Cambiar dirección de ordenamiento" title="Invertir orden">
+                        <svg class="dir-toggle__icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+                          <path d="M3 3v5h5"/>
+                          <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/>
+                          <path d="M16 16h5v5"/>
+                        </svg>
+                        <span class="dir-toggle__text">Descendente</span>
+                      </button>
+                    </div>
+                    <div class="form-field toolbar-grid__search">
+                      <label class="field-label" for="ideas-texto">Buscar en el título o la descripción</label>
+                      <div class="search-row">
+                        <input id="ideas-texto" type="search" maxlength="150" placeholder="Ej. Excel" data-testid="input-buscar-ideas" />
+                        <button id="buscar-ideas" class="button button--dark" type="submit" data-testid="buscar-ideas">Buscar</button>
+                      </div>
+                    </div>
+                  </div>
+                </form>
+                <div id="ideas-paginacion-top" class="pagination-bar pagination-bar--embedded" data-pagination="ideas" hidden></div>
+              </div>
+
+              <p id="estado-ideas" class="status-banner status-banner--before-table loading" data-testid="estado-ideas" role="status" aria-live="polite" hidden></p>
               <div id="tabla-ideas" class="table-wrap" data-testid="tabla-ideas" hidden>
                 <table aria-label="Ideas publicadas">
-                  <thead><tr><th scope="col">Votos</th><th scope="col">Idea</th><th scope="col">Producto</th><th scope="col">Cuatrimestre</th><th scope="col">Acción</th></tr></thead>
+                  <thead>
+                    <tr>
+                      <th scope="col">Votos</th>
+                      <th scope="col">Idea</th>
+                      <th scope="col">Producto</th>
+                      <th scope="col">Cuatrimestre</th>
+                      <th scope="col">Acción</th>
+                    </tr>
+                  </thead>
                   <tbody id="ideas-body" data-testid="ideas-body"></tbody>
                 </table>
               </div>
-              <div class="form-actions">
-                <button id="ideas-anterior" class="button button--outline" type="button" data-testid="ideas-anterior" hidden>Página anterior</button>
-                <button id="ideas-siguiente" class="button button--outline" type="button" data-testid="ideas-siguiente" hidden>Página siguiente</button>
-              </div>
+              <div id="ideas-paginacion-bottom" class="pagination-bar pagination-bar--bottom" data-pagination="ideas" hidden></div>
             </div>
           </section>
 
-          <section class="view space" id="idea" data-view="idea" data-testid="espacio-idea" aria-labelledby="idea-title" tabindex="-1">
-            <header class="space__header"><p class="eyebrow">ESPACIO 02 · IDEA</p><h2 id="idea-title">Idea</h2></header>
+          <section class="view space" id="vista-publicar-idea" data-view="publicar-idea" data-testid="espacio-idea" aria-labelledby="idea-title" tabindex="-1">
+            <header class="space__header space__header--row">
+              <div>
+                <p class="eyebrow">PUBLICACIÓN · SQUAD 9</p>
+                <h2 id="idea-title">Publicar una idea</h2>
+                <p class="space__lead">Proponé una nueva funcionalidad asociada a un producto del catálogo.</p>
+              </div>
+              <a class="button button--outline" href="?espacio=portal-ideas">Volver al portal</a>
+            </header>
             <div class="panel">
               <div class="panel__header">
-                <div><h3>Publicar una idea</h3><p>La idea queda a nombre del cliente del usuario, publicada y con 0 votos. Será visible para todos los clientes.</p></div>
+                <div>
+                  <h3>Publicar una idea</h3>
+                  <p>La idea queda a nombre del cliente del usuario, publicada y con 0 votos. Será visible para todos los clientes.</p>
+                </div>
               </div>
               <form id="form-publicar-idea" class="project-form" data-testid="form-publicar-idea" novalidate>
                 <div class="form-grid">
@@ -148,8 +362,8 @@
                     <select id="idea-usuario" data-testid="select-usuario-idea"></select>
                   </div>
                   <div class="form-field">
-                    <label class="field-label" for="idea-cliente">Cliente (detectado automáticamente)</label>
-                    <input id="idea-cliente" type="text" readonly data-testid="idea-cliente" />
+                    <label class="field-label field-label--readonly" for="idea-cliente">Cliente <span class="badge badge--neutral">Automático</span></label>
+                    <input id="idea-cliente" type="text" readonly tabindex="-1" aria-readonly="true" data-testid="idea-cliente" />
                   </div>
                   <div class="form-field form-field--full">
                     <label class="field-label" for="idea-producto">Producto *</label>
@@ -165,15 +379,23 @@
                   </div>
                 </div>
                 <div class="form-actions">
-                  <button id="publicar-idea" class="button button--dark" type="submit" data-testid="publicar-idea">Publicar idea</button>
+                  <button id="publicar-idea" class="button button--primary" type="submit" data-testid="publicar-idea">Publicar idea</button>
+                  <span class="required-note">(*) Campo obligatorio</span>
                 </div>
               </form>
-              <p id="estado-idea" class="loading" data-testid="estado-idea" role="status" aria-live="polite">Completá el producto y el título para publicar la idea en el Squad 9.</p>
+              <p id="estado-idea" class="status-banner loading" data-testid="estado-idea" role="status" aria-live="polite" hidden></p>
             </div>
           </section>
 
           <section class="view space" id="pedir-proyecto" data-view="pedir-proyecto" data-testid="espacio-pedir-proyecto" aria-labelledby="pedir-proyecto-title" tabindex="-1">
-            <header class="space__header"><p class="eyebrow">ESPACIO 03 · PEDIR PROYECTO</p><h2 id="pedir-proyecto-title">Pedir proyecto</h2></header>
+            <header class="space__header space__header--row">
+              <div>
+                <p class="eyebrow">ALTA · SQUAD 7</p>
+                <h2 id="pedir-proyecto-title">Pedir proyecto</h2>
+                <p class="space__lead">Registrá un nuevo proyecto de implementación vinculado a un cliente y a una versión de producto.</p>
+              </div>
+              <a class="button button--outline" href="?espacio=proyectos">Ver proyectos</a>
+            </header>
             <div class="panel">
               <div class="panel__header">
                 <div>
@@ -221,114 +443,203 @@
                   </div>
                 </div>
                 <div class="form-actions">
-                  <button id="crear-proyecto" class="button button--dark" type="submit" data-testid="crear-proyecto">Registrar proyecto</button>
+                  <button id="crear-proyecto" class="button button--primary" type="submit" data-testid="crear-proyecto">Registrar proyecto</button>
                   <button id="limpiar-proyecto" class="button button--outline" type="button" data-testid="limpiar-proyecto">Limpiar</button>
+                  <span class="required-note">(*) Campo obligatorio</span>
                 </div>
               </form>
-              <p id="estado-pedir-proyecto" class="loading" data-testid="estado-pedir-proyecto" role="status" aria-live="polite">Completá los campos obligatorios (*) para registrar el proyecto en el Squad 7.</p>
+              <p id="estado-pedir-proyecto" class="status-banner loading" data-testid="estado-pedir-proyecto" role="status" aria-live="polite" hidden></p>
               <div id="resultado-pedir-proyecto" class="project-summary" data-testid="resultado-pedir-proyecto" hidden></div>
             </div>
           </section>
 
           <section class="view space" id="proyectos" data-view="proyectos" data-testid="espacio-proyectos" aria-labelledby="proyectos-title" tabindex="-1">
-            <header class="space__header"><p class="eyebrow">ESPACIO 04 · PROYECTOS</p><h2 id="proyectos-title">Proyectos</h2></header>
+            <header class="space__header space__header--row">
+              <div>
+                <p class="eyebrow">CONSULTA · SQUAD 7</p>
+                <h2 id="proyectos-title">Proyectos</h2>
+                <p class="space__lead">Seguimiento de proyectos activos, horas imputadas y costos acumulados.</p>
+              </div>
+              <a class="button button--primary" href="?espacio=pedir-proyecto">Pedir proyecto</a>
+            </header>
+            <div class="empty-state">
+              <span class="badge badge--warn">En preparación</span>
+              <h3>Módulo previsto para la próxima integración</h3>
+              <p>Acá se listarán los proyectos de implementación registrados en el Squad 7 junto con su estado, horas imputadas y resumen de costos (HU-05).</p>
+            </div>
           </section>
 
           <section class="view space" id="tareas" data-view="tareas" data-testid="espacio-tareas" aria-labelledby="tareas-title" tabindex="-1">
-            <header class="space__header"><p class="eyebrow">ESPACIO 05 · TAREAS</p><h2 id="tareas-title">Tareas</h2></header>
+            <header class="space__header space__header--row">
+              <div>
+                <p class="eyebrow">CONSULTA · SQUAD 7</p>
+                <h2 id="tareas-title">Tareas</h2>
+                <p class="space__lead">Gestión de tareas por proyecto, responsables e imputación de horas trabajadas.</p>
+              </div>
+              <a class="button button--outline" href="?espacio=empleados">Ver empleados</a>
+            </header>
+            <div class="empty-state">
+              <span class="badge badge--warn">En preparación</span>
+              <h3>Módulo previsto para la próxima integración</h3>
+              <p>Acá se gestionarán las tareas de cada proyecto y la imputación de horas de los empleados asignados (HU-04).</p>
+            </div>
           </section>
 
           <section class="view space" id="empleados" data-view="empleados" data-testid="espacio-empleados" aria-labelledby="empleados-title" tabindex="-1">
-            <header class="space__header"><p class="eyebrow">ESPACIO 06 · EMPLEADOS</p><h2 id="empleados-title">Empleados</h2></header>
+            <header class="space__header space__header--row">
+              <div>
+                <p class="eyebrow">CONSULTA · SQUAD 7</p>
+                <h2 id="empleados-title">Empleados</h2>
+                <p class="space__lead">Consultá el listado de empleados disponibles y su costo horario en Implementaciones.</p>
+              </div>
+              <a class="button button--outline" href="?espacio=tareas">Ver tareas</a>
+            </header>
             <div class="panel">
               <div class="panel__header">
-                <div><h3>Listado de empleados</h3><p>Empleados disponibles para asignar como responsables de tareas.</p></div>
-                <button id="cargar-empleados" class="button button--dark" type="button" data-testid="cargar-empleados">Cargar empleados</button>
+                <div>
+                  <h3>Listado de empleados</h3>
+                  <p>Empleados disponibles para asignar como responsables de tareas.</p>
+                </div>
+                <button id="cargar-empleados" class="button button--primary" type="button" data-testid="cargar-empleados">Cargar empleados</button>
               </div>
-              <p id="estado-empleados" class="loading" data-testid="estado-empleados" role="status" aria-live="polite">Usá “Cargar empleados” para consultar el Squad 7.</p>
+              <p id="estado-empleados" class="status-banner status-banner--before-table loading" data-testid="estado-empleados" role="status" aria-live="polite">Usá “Cargar empleados” para consultar el Squad 7.</p>
+              <div id="empleados-paginacion-top" class="pagination-bar" data-pagination="empleados" hidden></div>
               <div id="tabla-empleados" class="table-wrap" data-testid="tabla-empleados" hidden>
                 <table aria-label="Empleados disponibles">
-                  <thead><tr><th scope="col">Legajo</th><th scope="col">Nombre</th><th scope="col">Costo por hora</th></tr></thead>
+                  <thead>
+                    <tr>
+                      <th scope="col">Legajo</th>
+                      <th scope="col">Nombre</th>
+                      <th scope="col" class="table-cell--num">Costo por hora</th>
+                    </tr>
+                  </thead>
                   <tbody id="empleados-body" data-testid="empleados-body"></tbody>
                 </table>
               </div>
+              <div id="empleados-paginacion-bottom" class="pagination-bar pagination-bar--bottom" data-pagination="empleados" hidden></div>
             </div>
           </section>
 
           <section class="view space" id="catalogo" data-view="catalogo" data-testid="espacio-catalogo" aria-labelledby="catalogo-title" tabindex="-1">
-            <header class="space__header"><p class="eyebrow">ESPACIO 07 · CATÁLOGO DE PRODUCTOS</p><h2 id="catalogo-title">Catálogo de productos</h2></header>
+            <header class="space__header space__header--row">
+              <div>
+                <p class="eyebrow">CONSULTA · SQUAD 9</p>
+                <h2 id="catalogo-title">Catálogo de productos y versiones</h2>
+                <p class="space__lead">Consultá el registro único de productos PSA y sus versiones vigentes.</p>
+              </div>
+              <a class="button button--primary" href="?espacio=alta-catalogo">Dar de alta producto o versión</a>
+            </header>
             <div class="panel">
               <div class="panel__header">
-                <div><h3>Productos y versiones</h3><p>Registro único de los productos del catálogo y sus versiones vigentes.</p></div>
+                <div>
+                  <h3>Productos y versiones</h3>
+                  <p>Registro único de los productos del catálogo y sus versiones vigentes.</p>
+                </div>
               </div>
-              <p id="estado-catalogo" class="loading" data-testid="estado-catalogo" role="status" aria-live="polite">Consultando el catálogo del Squad 9…</p>
+              <p id="estado-catalogo" class="status-banner status-banner--before-table loading" data-testid="estado-catalogo" role="status" aria-live="polite" hidden></p>
+              <div id="catalogo-paginacion-top" class="pagination-bar" data-pagination="catalogo" hidden></div>
               <div id="tabla-catalogo" class="table-wrap" data-testid="tabla-catalogo" hidden>
                 <table aria-label="Catálogo de productos">
-                  <thead><tr><th scope="col">Código</th><th scope="col">Producto</th><th scope="col">Descripción</th><th scope="col">Versiones vigentes</th></tr></thead>
+                  <thead>
+                    <tr>
+                      <th scope="col">Código</th>
+                      <th scope="col">Producto</th>
+                      <th scope="col">Descripción</th>
+                      <th scope="col">Versiones vigentes</th>
+                    </tr>
+                  </thead>
                   <tbody id="catalogo-body" data-testid="catalogo-body"></tbody>
                 </table>
               </div>
+              <div id="catalogo-paginacion-bottom" class="pagination-bar pagination-bar--bottom" data-pagination="catalogo" hidden></div>
             </div>
-            <div class="panel">
-              <div class="panel__header">
-                <div><h3>Alta de producto</h3><p>El nombre debe ser único. El producto nace activo y sin versiones.</p></div>
+          </section>
+
+          <section class="view space" id="alta-catalogo" data-view="alta-catalogo" data-testid="espacio-alta-catalogo" aria-labelledby="alta-catalogo-title" tabindex="-1">
+            <header class="space__header space__header--row">
+              <div>
+                <p class="eyebrow">ALTA · SQUAD 9</p>
+                <h2 id="alta-catalogo-title">Dar de alta productos y versiones</h2>
+                <p class="space__lead">Registrá nuevos productos en el catálogo o asociá versiones vigentes a los existentes.</p>
               </div>
-              <form id="form-alta-producto" class="project-form" data-testid="form-alta-producto" novalidate>
-                <div class="form-grid">
-                  <div class="form-field form-field--full">
-                    <label class="field-label" for="producto-nombre">Nombre del producto *</label>
-                    <input id="producto-nombre" type="text" maxlength="100" placeholder="Ej. PSA Business Analytics" data-testid="input-producto-nombre" />
-                  </div>
-                  <div class="form-field form-field--full">
-                    <label class="field-label" for="producto-descripcion">Descripción *</label>
-                    <textarea id="producto-descripcion" rows="3" maxlength="1000" placeholder="Para qué sirve el producto" data-testid="input-producto-descripcion"></textarea>
+              <a class="button button--outline" href="?espacio=catalogo">Ver catálogo</a>
+            </header>
+
+            <div class="panel-grid">
+              <div class="panel">
+                <div class="panel__header">
+                  <div>
+                    <h3>Alta de producto</h3>
+                    <p>El nombre debe ser único. El producto nace activo y sin versiones.</p>
                   </div>
                 </div>
-                <div class="form-actions">
-                  <button id="crear-producto" class="button button--dark" type="submit" data-testid="crear-producto">Crear producto</button>
-                </div>
-              </form>
-              <p id="estado-alta-producto" class="loading" data-testid="estado-alta-producto" role="status" aria-live="polite">Completá el nombre y la descripción.</p>
-            </div>
-            <div class="panel">
-              <div class="panel__header">
-                <div><h3>Alta de versión</h3><p>El número es de formato libre (v2.0, 2026.1, Season 1) y único dentro del producto.</p></div>
+                <form id="form-alta-producto" class="project-form project-form--stretch" data-testid="form-alta-producto" novalidate>
+                  <div class="form-grid">
+                    <div class="form-field form-field--full">
+                      <label class="field-label" for="producto-nombre">Nombre del producto *</label>
+                      <input id="producto-nombre" type="text" maxlength="100" placeholder="Ej. PSA Business Analytics" data-testid="input-producto-nombre" />
+                    </div>
+                    <div class="form-field form-field--full form-field--grow">
+                      <label class="field-label" for="producto-descripcion">Descripción *</label>
+                      <textarea id="producto-descripcion" rows="3" maxlength="1000" placeholder="Para qué sirve el producto" data-testid="input-producto-descripcion"></textarea>
+                    </div>
+                  </div>
+                  <div class="form-actions">
+                    <button id="crear-producto" class="button button--primary" type="submit" data-testid="crear-producto">Crear producto</button>
+                    <span class="required-note">(*) Campo obligatorio</span>
+                  </div>
+                </form>
+                <p id="estado-alta-producto" class="status-banner loading" data-testid="estado-alta-producto" role="status" aria-live="polite" hidden></p>
               </div>
-              <form id="form-alta-version" class="project-form" data-testid="form-alta-version" novalidate>
-                <div class="form-grid">
-                  <div class="form-field form-field--full">
-                    <label class="field-label" for="version-producto">Producto *</label>
-                    <select id="version-producto" data-testid="select-producto-version"><option value="">Elegí un producto</option></select>
-                  </div>
-                  <div class="form-field">
-                    <label class="field-label" for="version-numero">Número de versión *</label>
-                    <input id="version-numero" type="text" maxlength="50" placeholder="Ej. v2.0" data-testid="input-version-numero" />
-                  </div>
-                  <div class="form-field">
-                    <label class="field-label" for="version-nombre">Nombre *</label>
-                    <input id="version-nombre" type="text" maxlength="100" placeholder="Ej. Segunda generación" data-testid="input-version-nombre" />
-                  </div>
-                  <div class="form-field">
-                    <label class="field-label" for="version-fecha">Fecha de release</label>
-                    <input id="version-fecha" type="date" data-testid="input-version-fecha" />
-                  </div>
-                  <div class="form-field form-field--full">
-                    <label class="field-label" for="version-descripcion">Descripción *</label>
-                    <textarea id="version-descripcion" rows="3" maxlength="1000" placeholder="Resumen de los cambios" data-testid="input-version-descripcion"></textarea>
+
+              <div class="panel">
+                <div class="panel__header">
+                  <div>
+                    <h3>Alta de versión</h3>
+                    <p>El número es de formato libre (v2.0, 2026.1, Season 1) y único dentro del producto.</p>
                   </div>
                 </div>
-                <div class="form-actions">
-                  <button id="registrar-version" class="button button--dark" type="submit" data-testid="registrar-version">Registrar versión</button>
-                </div>
-              </form>
-              <p id="estado-alta-version" class="loading" data-testid="estado-alta-version" role="status" aria-live="polite">Elegí el producto y completá el número, el nombre y la descripción.</p>
+                <form id="form-alta-version" class="project-form" data-testid="form-alta-version" novalidate>
+                  <div class="form-grid">
+                    <div class="form-field form-field--full">
+                      <label class="field-label" for="version-producto">Producto *</label>
+                      <select id="version-producto" data-testid="select-producto-version"><option value="">Elegí un producto</option></select>
+                    </div>
+                    <div class="form-field">
+                      <label class="field-label" for="version-numero">Número de versión *</label>
+                      <input id="version-numero" type="text" maxlength="50" placeholder="Ej. v2.0" data-testid="input-version-numero" />
+                    </div>
+                    <div class="form-field">
+                      <label class="field-label" for="version-nombre">Nombre *</label>
+                      <input id="version-nombre" type="text" maxlength="100" placeholder="Ej. Segunda generación" data-testid="input-version-nombre" />
+                    </div>
+                    <div class="form-field form-field--full">
+                      <label class="field-label" for="version-fecha">Fecha de release</label>
+                      <input id="version-fecha" type="date" data-testid="input-version-fecha" />
+                    </div>
+                    <div class="form-field form-field--full">
+                      <label class="field-label" for="version-descripcion">Descripción *</label>
+                      <textarea id="version-descripcion" rows="3" maxlength="1000" placeholder="Resumen de los cambios" data-testid="input-version-descripcion"></textarea>
+                    </div>
+                  </div>
+                  <div class="form-actions">
+                    <button id="registrar-version" class="button button--primary" type="submit" data-testid="registrar-version">Registrar versión</button>
+                    <span class="required-note">(*) Campo obligatorio</span>
+                  </div>
+                </form>
+                <p id="estado-alta-version" class="status-banner loading" data-testid="estado-alta-version" role="status" aria-live="polite" hidden></p>
+              </div>
             </div>
           </section>
         </main>
       </div>
 
-      <footer><span>Plataforma PSA · Frontend compartido de la Tribu D</span><span id="tribe-footer">Squad 7 + Squad 9</span></footer>
+      <footer>
+        <span>Plataforma PSA · Frontend compartido de la Tribu D</span>
+        <span id="tribe-footer">Squad 9 (Producto) · Squad 7 (Implementaciones)</span>
+      </footer>
     </div>
+
     <script>
       if (document.documentElement.dataset.espacio) {
         const id = document.documentElement.dataset.espacio;
@@ -338,7 +649,7 @@
         });
         document.querySelectorAll(".topbar nav a").forEach((link) => link.removeAttribute("aria-current"));
         document.querySelectorAll(".topbar nav a, .brand").forEach((link) => {
-          link.href = `index.html${link.hash}`;
+          link.href = `./${link.hash}`;
         });
       }
     </script>

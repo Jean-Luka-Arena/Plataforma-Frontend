@@ -1,8 +1,18 @@
 const CONFIG_URL = "./config.json";
 const HEALTH_INTERVAL_MS = 30000;
+const HEALTH_CACHE_KEY = "psa_health_cache_v1";
+const THEME_STORAGE_KEY = "psa_theme";
 const EMPLEADOS_PATH = "api/empleados";
 const PROYECTOS_PATH = "api/proyectos";
 const SQUAD_OPERACIONES = 7;
+const PAGE_SIZE_OPTIONS = [10, 20, 50, 100];
+
+const PAGINATION_ICONS = {
+  first: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 12 12l6 6"/><path d="M6 6v12"/></svg>',
+  prev: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>',
+  next: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>',
+  last: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 6 6-6 6"/><path d="M18 6v12"/></svg>'
+};
 
 let cachedConfig = null;
 let healthInFlight = null;
@@ -24,42 +34,163 @@ async function getBackendUrl(squad, path) {
   return new URL(path.replace(/^\/+/, ""), baseUrl);
 }
 
-function renderHeaderStatus(container, items) {
-  container.innerHTML = items.map(({ label, state, tone, detail }) =>
-    `<span class="status-chip status-chip--${tone}" title="${escapeHtml(detail)}"><small>${escapeHtml(label)}</small><strong>${escapeHtml(state)}</strong></span>`
-  ).join("");
+const hideTimers = new WeakMap();
+
+function hideAnimated(element, onHidden) {
+  if (!element || element.hidden) return;
+  clearTimeout(hideTimers.get(element));
+  const useCollapse = element.classList.contains("status-banner");
+  element.classList.add(useCollapse ? "is-collapsed" : "is-leaving");
+  const timer = setTimeout(() => {
+    element.hidden = true;
+    element.classList.remove("is-collapsed", "is-leaving");
+    hideTimers.delete(element);
+    onHidden?.();
+  }, useCollapse ? 240 : 160);
+  hideTimers.set(element, timer);
 }
 
-function renderHeaderLoading(container) {
-  if (!cachedConfig) return;
-  renderHeaderStatus(container, cachedConfig.backends.map((backend) => ({
-    label: `Squad ${backend.squad}`,
-    state: "Consultando…",
-    tone: "pending",
-    detail: `Consultando healthcheck de ${backend.id}`
-  })));
-}
-
-function renderHeaderChecks(container, checks) {
-  renderHeaderStatus(container, checks.map(({ backend, ok, detail }) => ({
-    label: `Squad ${backend.squad}`,
-    state: ok ? "Disponible" : "Revisar",
-    tone: ok ? "ok" : "error",
-    detail: `${backend.id}: ${detail}`
-  })));
-}
-
-function renderHeaderError(container, error) {
-  if (!cachedConfig) {
-    container.innerHTML = "";
+function setBannerState(element, message, tone = "info", { beforeTable = false, hidden = false } = {}) {
+  clearTimeout(hideTimers.get(element));
+  hideTimers.delete(element);
+  const wasHidden = element.hidden || element.classList.contains("is-collapsed");
+  const toneClass = {
+    info: "loading",
+    loading: "loading",
+    ok: "service__state",
+    error: "service__state--error"
+  }[tone] || "loading";
+  element.className = `status-banner${beforeTable ? " status-banner--before-table" : ""} ${toneClass}`;
+  element.textContent = message;
+  if (hidden) {
+    hideAnimated(element);
     return;
   }
-  renderHeaderStatus(container, cachedConfig.backends.map((backend) => ({
-    label: `Squad ${backend.squad}`,
-    state: "Revisar",
-    tone: "error",
-    detail: `${backend.id}: ${error.message}`
-  })));
+  if (wasHidden) {
+    element.classList.add("is-collapsed");
+    element.hidden = false;
+    void element.offsetHeight;
+    element.classList.remove("is-collapsed");
+  } else {
+    element.hidden = false;
+  }
+}
+
+function buildPageSizeChoices(total, allLabel = "todas") {
+  const choices = [];
+  for (const tier of PAGE_SIZE_OPTIONS) {
+    if (tier < total) {
+      choices.push({ value: String(tier), label: String(tier), effective: tier });
+    }
+  }
+  if (total <= 100) {
+    const capitalized = allLabel.charAt(0).toUpperCase() + allLabel.slice(1);
+    choices.push({ value: "all", label: capitalized, effective: Math.max(1, total) });
+  }
+  return choices;
+}
+
+function createPagination({ name, topEl, bottomEl, initialSize = 10, allLabel = "todas", onChange }) {
+  const state = { page: 0, sizeMode: String(initialSize), size: initialSize, total: 0 };
+
+  function syncChoices() {
+    const choices = buildPageSizeChoices(state.total, allLabel);
+    let active = choices.find((c) => c.value === state.sizeMode);
+    if (!active) {
+      active = choices[choices.length - 1];
+      state.sizeMode = active.value;
+    }
+    state.size = active.effective;
+    return choices;
+  }
+
+  function totalPages() {
+    return Math.max(1, Math.ceil(state.total / Math.max(1, state.size)));
+  }
+
+  function buildMarkup(position, choices) {
+    const pages = totalPages();
+    const isFirst = state.page <= 0;
+    const isLast = state.page >= pages - 1;
+    const isBottom = position === "bottom";
+    const sizeControl = choices.length === 1 && choices[0].value === "all"
+      ? `<span class="pagination-bar__static">Mostrando ${escapeHtml(allLabel)}</span>`
+      : `<label class="pagination-bar__size">
+          <span>Mostrar</span>
+          <select data-page-size aria-label="Cantidad de elementos por página">${choices.map((opt) =>
+            `<option value="${opt.value}"${opt.value === state.sizeMode ? " selected" : ""}>${opt.label}</option>`
+          ).join("")}</select>
+        </label>`;
+
+    return `
+      <div class="pagination-bar__left">
+        ${sizeControl}
+        <span class="pagination-bar__info">Página ${state.page + 1} de ${pages} · ${state.total} resultado${state.total === 1 ? "" : "s"}</span>
+      </div>
+      <div class="pagination-bar__controls" role="group" aria-label="Navegación de páginas">
+        <button type="button" class="page-btn" data-page-action="first" title="Primera página" aria-label="Primera página"${isFirst ? " disabled" : ""}>${PAGINATION_ICONS.first}</button>
+        <button type="button" class="page-btn" data-page-action="prev" title="Página anterior" aria-label="Página anterior"${isBottom ? ` data-testid="${escapeHtml(name)}-anterior"` : ""}${isFirst ? " disabled" : ""}>${PAGINATION_ICONS.prev}</button>
+        <button type="button" class="page-btn" data-page-action="next" title="Página siguiente" aria-label="Página siguiente"${isBottom ? ` data-testid="${escapeHtml(name)}-siguiente"` : ""}${isLast ? " disabled" : ""}>${PAGINATION_ICONS.next}</button>
+        <button type="button" class="page-btn" data-page-action="last" title="Última página" aria-label="Última página"${isLast ? " disabled" : ""}>${PAGINATION_ICONS.last}</button>
+      </div>
+    `;
+  }
+
+  function render() {
+    const visible = state.total > 0;
+    const choices = visible ? syncChoices() : [];
+    state.page = Math.min(state.page, totalPages() - 1);
+    if (topEl) {
+      topEl.hidden = !visible;
+      if (visible) topEl.innerHTML = buildMarkup("top", choices);
+    }
+    if (bottomEl) {
+      bottomEl.hidden = !visible;
+      if (visible) bottomEl.innerHTML = buildMarkup("bottom", choices);
+    }
+  }
+
+  function handleEvent(container) {
+    if (!container) return;
+    container.addEventListener("change", (event) => {
+      const select = event.target.closest("[data-page-size]");
+      if (!select) return;
+      state.sizeMode = select.value;
+      const choices = buildPageSizeChoices(state.total, allLabel);
+      const chosen = choices.find((c) => c.value === state.sizeMode) || choices[choices.length - 1];
+      state.size = chosen.effective;
+      state.page = 0;
+      onChange(state);
+    });
+    container.addEventListener("click", (event) => {
+      const btn = event.target.closest("[data-page-action]");
+      if (!btn || btn.disabled) return;
+      const pages = totalPages();
+      const action = btn.dataset.pageAction;
+      if (action === "first") state.page = 0;
+      else if (action === "prev") state.page = Math.max(0, state.page - 1);
+      else if (action === "next") state.page = Math.min(pages - 1, state.page + 1);
+      else if (action === "last") state.page = pages - 1;
+      onChange(state);
+    });
+  }
+
+  handleEvent(topEl);
+  handleEvent(bottomEl);
+
+  return {
+    get page() { return state.page; },
+    get size() { return state.sizeMode === "all" ? Math.max(10, state.total || 100) : state.size; },
+    setPage(p) { state.page = Math.max(0, p); },
+    update(total) {
+      state.total = Math.max(0, Number(total) || 0);
+      render();
+    },
+    hide() {
+      state.total = 0;
+      render();
+    }
+  };
 }
 
 async function checkBackends() {
@@ -93,22 +224,31 @@ async function getEmpleados() {
   return empleados;
 }
 
-function renderEmpleados(empleados, body, tabla, estado) {
+function renderEmpleados(empleados, body, tabla, estado, paginator) {
   if (empleados.length === 0) {
     body.innerHTML = "";
     tabla.hidden = true;
-    estado.className = "";
-    estado.textContent = "No hay empleados disponibles.";
+    paginator?.hide();
+    setBannerState(estado, "No hay empleados disponibles.", "info", { beforeTable: true });
     return;
   }
-  body.innerHTML = empleados.map((empleado) => `<tr>
-      <td>${escapeHtml(empleado.legajo)}</td>
-      <td>${escapeHtml(empleado.nombre)}</td>
-      <td>${escapeHtml(empleado.costoHora ?? "—")}</td>
+  paginator?.update(empleados.length);
+  const page = paginator ? paginator.page : 0;
+  const size = paginator ? paginator.size : 10;
+  const visibles = empleados.slice(page * size, (page + 1) * size);
+
+  body.innerHTML = visibles.map((empleado) => `<tr>
+      <td><span class="badge badge--neutral">${escapeHtml(empleado.legajo)}</span></td>
+      <td><strong>${escapeHtml(empleado.nombre)}</strong></td>
+      <td class="table-cell--num">${escapeHtml(empleado.costoHora ?? "—")}</td>
     </tr>`).join("");
   tabla.hidden = false;
-  estado.className = "";
-  estado.textContent = `${empleados.length} empleado${empleados.length === 1 ? "" : "s"} cargado${empleados.length === 1 ? "" : "s"}.`;
+  setBannerState(
+    estado,
+    `${empleados.length} empleado${empleados.length === 1 ? "" : "s"} cargado${empleados.length === 1 ? "" : "s"}.`,
+    "ok",
+    { beforeTable: true }
+  );
 }
 
 function validarAltaProyecto(formData) {
@@ -121,11 +261,19 @@ function validarAltaProyecto(formData) {
   const fechaInicio = String(formData.get("fechaInicio") || "").trim();
   const fechaFin = String(formData.get("fechaFin") || "").trim();
 
-  if (!nombre) return { valido: false, mensaje: "Completá el nombre del proyecto." };
-  if (!clienteCodigo) return { valido: false, mensaje: "Completá el código de cliente." };
-  if (!productoCodigo) return { valido: false, mensaje: "Completá el código de producto." };
-  if (!versionNumero) return { valido: false, mensaje: "Completá la versión del producto." };
-  if (!fechaInicio) return { valido: false, mensaje: "Completá la fecha de inicio." };
+  const faltantes = [];
+  if (!nombre) faltantes.push("nombre del proyecto");
+  if (!clienteCodigo) faltantes.push("código de cliente");
+  if (!productoCodigo) faltantes.push("código de producto");
+  if (!versionNumero) faltantes.push("versión");
+  if (!fechaInicio) faltantes.push("fecha de inicio");
+  if (faltantes.length > 0) {
+    const articulo = faltantes.length === 1 && !faltantes[0].startsWith("versión") && !faltantes[0].startsWith("fecha")
+      ? "el "
+      : faltantes.length === 1 ? "la " : "";
+    const lista = faltantes.length === 1 ? `${articulo}${faltantes[0]}` : unirLista(faltantes);
+    return { valido: false, mensaje: `Completá ${lista}.` };
+  }
   if (fechaFin && fechaFin < fechaInicio) {
     return { valido: false, mensaje: "La fecha de fin aproximada no puede ser anterior a la fecha de inicio." };
   }
@@ -195,132 +343,443 @@ function renderProyectoCreado(proyecto, contenedor, estado) {
     </dl>
   `;
   contenedor.hidden = false;
-  estado.className = "service__state";
-  estado.textContent = `Proyecto ${proyecto.codigo} registrado correctamente.`;
+  setBannerState(estado, `Proyecto ${proyecto.codigo} registrado correctamente.`, "ok");
 }
 
 document.addEventListener("DOMContentLoaded", () => {
-  const footer = document.getElementById("tribe-footer");
   const services = document.getElementById("backends");
   const updated = document.getElementById("last-updated");
   const refresh = document.getElementById("refresh-button");
-  const headerStatus = document.getElementById("backend-status");
+  const summaryDot = document.getElementById("health-summary-dot");
+  const diagnosticsPopover = document.getElementById("diagnostico");
+  const navDiagnostico = document.querySelector('[data-testid="nav-diagnostico"]');
+  const themeToggle = document.getElementById("theme-toggle");
 
-  document.querySelector('[data-testid="accion-explorar"]')?.addEventListener("click", () => {
-    document.querySelector("#recorrido h2")?.scrollIntoView({ behavior: "smooth" });
-  });
-  document.querySelectorAll(".topbar nav a").forEach((link) => {
-    link.addEventListener("click", () => {
-      document.querySelectorAll(".topbar nav a").forEach((item) => item.removeAttribute("aria-current"));
-      link.setAttribute("aria-current", "page");
+  // ---------- Modo oscuro con expansión circular desde la burbuja ----------
+  function syncThemeButton() {
+    if (!themeToggle) return;
+    const isDark = document.documentElement.dataset.theme === "dark";
+    themeToggle.textContent = isDark ? "☀️" : "🌙";
+    themeToggle.setAttribute("aria-checked", String(isDark));
+    const label = isDark ? "Cambiar a modo claro" : "Cambiar a modo oscuro";
+    themeToggle.setAttribute("aria-label", label);
+    themeToggle.setAttribute("title", label);
+  }
+
+  function applyTheme(nextDark) {
+    if (nextDark) document.documentElement.dataset.theme = "dark";
+    else delete document.documentElement.dataset.theme;
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, nextDark ? "dark" : "light");
+    } catch {
+      // Ignorar si localStorage no está disponible
+    }
+    syncThemeButton();
+  }
+
+  syncThemeButton();
+  themeToggle?.addEventListener("click", () => {
+    const nextDark = document.documentElement.dataset.theme !== "dark";
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!document.startViewTransition || reduceMotion) {
+      applyTheme(nextDark);
+      return;
+    }
+
+    const rect = themeToggle.getBoundingClientRect();
+    const x = rect.left + rect.width / 2;
+    const y = rect.top + rect.height / 2;
+    const endRadius = Math.hypot(
+      Math.max(x, window.innerWidth - x),
+      Math.max(y, window.innerHeight - y)
+    );
+
+    document.documentElement.classList.add("is-theme-transitioning");
+    const transition = document.startViewTransition(() => applyTheme(nextDark));
+    transition.ready.then(() => {
+      document.documentElement.animate(
+        {
+          clipPath: [
+            `circle(0px at ${x}px ${y}px)`,
+            `circle(${endRadius}px at ${x}px ${y}px)`
+          ]
+        },
+        {
+          duration: 400,
+          easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+          pseudoElement: "::view-transition-new(root)"
+        }
+      );
+    }).catch(() => {});
+    transition.finished.finally(() => {
+      document.documentElement.classList.remove("is-theme-transitioning");
     });
   });
 
-  const sidebar = document.querySelector(".sidebar");
-  const resizer = document.querySelector(".sidebar__resizer");
-  const MIN_SIDEBAR_WIDTH = 140;
-  const MAX_SIDEBAR_WIDTH = 380;
-
-  function setSidebarWidth(width) {
-    const next = Math.min(MAX_SIDEBAR_WIDTH, Math.max(MIN_SIDEBAR_WIDTH, Math.round(width)));
-    document.documentElement.style.setProperty("--sidebar-width", `${next}px`);
-    resizer?.setAttribute("aria-valuenow", next);
+  // ---------- Popover de Diagnóstico ----------
+  function isDiagnosticsOpen() {
+    return Boolean(diagnosticsPopover?.classList.contains("is-open"));
   }
 
-  resizer?.addEventListener("pointerdown", (event) => {
-    if (event.button !== 0) return;
-    event.preventDefault();
-    resizer.setPointerCapture(event.pointerId);
-    resizer.classList.add("is-dragging");
-    document.body.classList.add("is-resizing");
-    const startX = event.clientX;
-    const startWidth = sidebar.getBoundingClientRect().width;
-    const onMove = (moveEvent) => setSidebarWidth(startWidth + moveEvent.clientX - startX);
-    const onEnd = () => {
-      resizer.removeEventListener("pointermove", onMove);
-      resizer.removeEventListener("pointerup", onEnd);
-      resizer.removeEventListener("pointercancel", onEnd);
-      resizer.classList.remove("is-dragging");
-      document.body.classList.remove("is-resizing");
-    };
-    resizer.addEventListener("pointermove", onMove);
-    resizer.addEventListener("pointerup", onEnd);
-    resizer.addEventListener("pointercancel", onEnd);
+  function setDiagnosticsOpen(open) {
+    if (!diagnosticsPopover) return;
+    diagnosticsPopover.classList.toggle("is-open", open);
+    diagnosticsPopover.setAttribute("aria-hidden", String(!open));
+    navDiagnostico?.setAttribute("aria-expanded", String(open));
+    if (open) loadHealth({ silentPanel: true, keepHeader: true });
+  }
+
+  navDiagnostico?.addEventListener("click", () => {
+    setDiagnosticsOpen(!isDiagnosticsOpen());
   });
 
-  resizer?.addEventListener("keydown", (event) => {
-    const step = { ArrowLeft: -16, ArrowRight: 16 }[event.key];
-    if (!step) return;
-    event.preventDefault();
-    setSidebarWidth(sidebar.getBoundingClientRect().width + step);
+  document.addEventListener("click", (event) => {
+    if (!isDiagnosticsOpen()) return;
+    if (diagnosticsPopover.contains(event.target) || navDiagnostico?.contains(event.target)) return;
+    setDiagnosticsOpen(false);
   });
 
-  async function loadHealth() {
-    refresh.disabled = true;
-    services.innerHTML = '<p class="loading">Consultando servicios…</p>';
-    renderHeaderLoading(headerStatus);
-    try {
-      const config = await getConfig();
-      const checks = await checkBackends();
-      footer.textContent = `${config.backends.length} servicio${config.backends.length === 1 ? "" : "s"} configurado${config.backends.length === 1 ? "" : "s"}`;
-      services.innerHTML = checks.map(({ backend, ok, detail }) => `<article class="service"><div><strong>${escapeHtml(backend.module)}</strong><div>${escapeHtml(backend.id)} · Squad ${backend.squad}</div></div><span class="service__state ${ok ? "" : "service__state--error"}">${ok ? "Disponible" : "Revisar"}: ${escapeHtml(detail)}</span></article>`).join("");
-      renderHeaderChecks(headerStatus, checks);
-      updated.textContent = `Última consulta: ${new Date().toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" })}`;
-    } catch (error) {
-      services.innerHTML = `<p class="service__state--error">${escapeHtml(error.message)}</p>`;
-      renderHeaderError(headerStatus, error);
-    } finally {
-      refresh.disabled = false;
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && isDiagnosticsOpen()) {
+      setDiagnosticsOpen(false);
+    }
+  });
+
+  if (location.hash === "#diagnostico") {
+    setDiagnosticsOpen(true);
+  }
+
+  // ---------- Navegación Inicio y Recorrido ----------
+  document.querySelector('[data-testid="accion-explorar"]')?.addEventListener("click", () => {
+    document.querySelector("#historias")?.scrollIntoView({ behavior: "smooth" });
+  });
+
+  const campoAccion = document.querySelector('[data-testid="campo-accion"]');
+  const botonContinuar = document.querySelector('[data-testid="accion-continuar"]');
+  const resultadoRecorrido = document.querySelector('[data-testid="resultado-recorrido"]');
+
+  campoAccion?.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      botonContinuar?.click();
+    }
+  });
+
+  botonContinuar?.addEventListener("click", () => {
+    const valor = String(campoAccion?.value || "").trim();
+    if (!valor) {
+      resultadoRecorrido.textContent = "Ingresá un término para probar la consulta rápida.";
+      campoAccion?.focus();
+      return;
+    }
+    const urlPortal = `?espacio=portal-ideas&q=${encodeURIComponent(valor)}`;
+    resultadoRecorrido.innerHTML = `Consulta lista para <strong>“${escapeHtml(valor)}”</strong> · <a class="text-button" href="${urlPortal}">Abrir en Portal de ideas →</a>`;
+  });
+
+  const navIndicator = document.querySelector(".topbar nav .nav-indicator");
+  const NAV_FADE_KEY = "psa_nav_fade";
+  let scrollSpyLockUntil = 0;
+
+  function updateNavIndicator({ instant = false, fadeIn = false } = {}) {
+    if (!navIndicator) return;
+    const active = document.querySelector('.topbar nav a[aria-current="page"]');
+    if (!active) {
+      navIndicator.style.opacity = "0";
+      return;
+    }
+    if (fadeIn) {
+      navIndicator.classList.add("is-instant");
+      navIndicator.style.width = `${active.offsetWidth}px`;
+      navIndicator.style.transform = `translateX(${active.offsetLeft}px) scale(0.92)`;
+      navIndicator.style.opacity = "0";
+      void navIndicator.offsetWidth;
+      navIndicator.classList.remove("is-instant");
+      navIndicator.style.transform = `translateX(${active.offsetLeft}px) scale(1)`;
+      navIndicator.style.opacity = "1";
+      return;
+    }
+    if (instant) navIndicator.classList.add("is-instant");
+    navIndicator.style.width = `${active.offsetWidth}px`;
+    navIndicator.style.transform = `translateX(${active.offsetLeft}px)`;
+    navIndicator.style.opacity = "1";
+    if (instant) {
+      void navIndicator.offsetWidth;
+      navIndicator.classList.remove("is-instant");
     }
   }
 
-  async function pollHealth() {
-    renderHeaderLoading(headerStatus);
-    try {
-      renderHeaderChecks(headerStatus, await checkBackends());
-    } catch (error) {
-      renderHeaderError(headerStatus, error);
+  function setActiveTopbarHash(targetHash, options = {}) {
+    let changed = false;
+    document.querySelectorAll(".topbar nav a").forEach((link) => {
+      const shouldBeCurrent = link.getAttribute("href") === targetHash;
+      const isCurrent = link.getAttribute("aria-current") === "page";
+      if (shouldBeCurrent !== isCurrent) changed = true;
+      if (shouldBeCurrent) link.setAttribute("aria-current", "page");
+      else link.removeAttribute("aria-current");
+    });
+    if (changed || options.instant || options.fadeIn) {
+      updateNavIndicator(options);
     }
   }
 
-  async function loadHeaderStatus() {
+  function syncTopbarNav({ instant = false, fadeIn = false } = {}) {
+    if (document.documentElement.dataset.espacio) {
+      updateNavIndicator({ instant: true });
+      return;
+    }
+    const hash = location.hash;
+    if (hash === "#diagnostico") {
+      if (instant || fadeIn) {
+        setActiveTopbarHash("#inicio", { instant, fadeIn });
+      }
+      return;
+    }
+    const targetHash = hash === "#recorrido" || hash === "#historias" ? hash : "#inicio";
+    setActiveTopbarHash(targetHash, { instant, fadeIn });
+  }
+
+  let shouldFadeIn = false;
+  try {
+    if (sessionStorage.getItem(NAV_FADE_KEY) === "1") {
+      sessionStorage.removeItem(NAV_FADE_KEY);
+      shouldFadeIn = true;
+    }
+  } catch {
+    // Ignorar si sessionStorage no está disponible
+  }
+
+  if (!document.documentElement.dataset.espacio && (location.hash === "#recorrido" || location.hash === "#historias")) {
+    scrollSpyLockUntil = Date.now() + 900;
+  }
+
+  syncTopbarNav({ instant: !shouldFadeIn, fadeIn: shouldFadeIn });
+  window.addEventListener("hashchange", () => syncTopbarNav());
+  window.addEventListener("resize", () => updateNavIndicator({ instant: true }));
+
+  document.querySelector(".brand")?.addEventListener("click", () => {
+    if (document.documentElement.dataset.espacio) {
+      try { sessionStorage.setItem(NAV_FADE_KEY, "1"); } catch {}
+    } else {
+      scrollSpyLockUntil = Date.now() + 650;
+      setActiveTopbarHash("#inicio");
+    }
+  });
+
+  document.querySelectorAll(".topbar nav a").forEach((link) => {
+    link.addEventListener("click", () => {
+      if (document.documentElement.dataset.espacio) {
+        try { sessionStorage.setItem(NAV_FADE_KEY, "1"); } catch {}
+        return;
+      }
+      scrollSpyLockUntil = Date.now() + 650;
+      document.querySelectorAll(".topbar nav a").forEach((item) => item.removeAttribute("aria-current"));
+      link.setAttribute("aria-current", "page");
+      updateNavIndicator();
+    });
+  });
+
+  if (!document.documentElement.dataset.espacio) {
+    const seccionesInicio = [
+      { hash: "#inicio", el: document.getElementById("inicio") },
+      { hash: "#recorrido", el: document.getElementById("recorrido") },
+      { hash: "#historias", el: document.getElementById("historias") }
+    ].filter((item) => item.el);
+
+    let scrollTicking = false;
+    function actualizarSeccionPorScroll() {
+      scrollTicking = false;
+      if (Date.now() < scrollSpyLockUntil) return;
+      const alFondo = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 40;
+      if (alFondo) {
+        setActiveTopbarHash("#historias");
+        return;
+      }
+      const lineaReferencia = 180;
+      let actual = "#inicio";
+      for (const seccion of seccionesInicio) {
+        if (seccion.el.getBoundingClientRect().top <= lineaReferencia) {
+          actual = seccion.hash;
+        }
+      }
+      setActiveTopbarHash(actual);
+    }
+
+    window.addEventListener("scroll", () => {
+      if (!scrollTicking) {
+        scrollTicking = true;
+        requestAnimationFrame(actualizarSeccionPorScroll);
+      }
+    }, { passive: true });
+  }
+
+  function setSummaryDot(tone) {
+    if (!summaryDot) return;
+    summaryDot.className = `status-dot status-dot--${tone}`;
+  }
+
+  // ---------- Healthcheck automático + caché de sesión ----------
+  const SQUAD_DISPLAY = {
+    9: { nombre: "Producto", orden: 1 },
+    7: { nombre: "Implementaciones", orden: 2 }
+  };
+
+  function summaryToneFromChecks(checks) {
+    if (!Array.isArray(checks) || checks.length === 0) return "error";
+    const okCount = checks.filter((c) => c.ok).length;
+    if (okCount === checks.length) return "ok";
+    if (okCount === 0) return "error";
+    return "warn";
+  }
+
+  function renderDiagnosticsPanel(checks) {
+    if (services) {
+      const ordenados = [...checks].sort((a, b) => {
+        const oa = SQUAD_DISPLAY[a.backend.squad]?.orden ?? 99;
+        const ob = SQUAD_DISPLAY[b.backend.squad]?.orden ?? 99;
+        return oa - ob;
+      });
+      services.innerHTML = ordenados.map(({ backend, ok, detail }) => {
+        const titulo = SQUAD_DISPLAY[backend.squad]?.nombre || backend.module;
+        const estadoTexto = ok ? "Disponible" : "Caído";
+        return `
+          <article class="service ${ok ? "service--ok" : "service--error"}">
+            <span class="status-dot ${ok ? "status-dot--ok" : "status-dot--error"}" aria-hidden="true"></span>
+            <div class="service__info">
+              <strong>${escapeHtml(titulo)}</strong>
+              <span class="service__sub">Squad ${escapeHtml(backend.squad)}</span>
+            </div>
+            <span class="service__meta">${estadoTexto}</span>
+          </article>
+        `;
+      }).join("");
+    }
+    if (updated) {
+      updated.textContent = `Última consulta: ${new Date().toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}`;
+    }
+  }
+
+  function readCachedHealth() {
     try {
-      const config = await getConfig();
-      renderHeaderStatus(headerStatus, config.backends.map((backend) => ({
-        label: `Squad ${backend.squad}`,
-        state: "Sin consultar",
-        tone: "pending",
-        detail: `${backend.id}: usá Actualizar estado para consultar el healthcheck`
-      })));
+      const raw = sessionStorage.getItem(HEALTH_CACHE_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (!parsed || !Array.isArray(parsed.checks)) return null;
+      return parsed;
     } catch {
-      headerStatus.innerHTML = "";
+      return null;
     }
   }
 
-  refresh?.addEventListener("click", loadHealth);
-  services.innerHTML = '<p class="loading">Usá “Actualizar estado” cuando necesites diagnosticar los servicios.</p>';
+  function writeCachedHealth(checks) {
+    try {
+      sessionStorage.setItem(HEALTH_CACHE_KEY, JSON.stringify({
+        timestamp: Date.now(),
+        checks
+      }));
+    } catch {
+      // Ignorar si sessionStorage no está disponible
+    }
+  }
 
+  function renderDiagnosticsPending(backends) {
+    if (!services || !Array.isArray(backends)) return;
+    const ordenados = [...backends].sort((a, b) => {
+      const oa = SQUAD_DISPLAY[a.squad]?.orden ?? 99;
+      const ob = SQUAD_DISPLAY[b.squad]?.orden ?? 99;
+      return oa - ob;
+    });
+    services.innerHTML = ordenados.map((backend) => {
+      const titulo = SQUAD_DISPLAY[backend.squad]?.nombre || backend.module;
+      return `
+        <article class="service service--pending">
+          <span class="status-dot status-dot--checking" aria-hidden="true"></span>
+          <div class="service__info">
+            <strong>${escapeHtml(titulo)}</strong>
+            <span class="service__sub">Squad ${escapeHtml(backend.squad)}</span>
+          </div>
+          <span class="service__meta">Consultando…</span>
+        </article>
+      `;
+    }).join("");
+  }
+
+  async function loadHealth({ silentPanel = false, keepHeader = false } = {}) {
+    if (refresh) refresh.disabled = true;
+    if (!keepHeader) {
+      setSummaryDot("pending");
+    }
+    try {
+      const config = await getConfig();
+      if (!silentPanel) {
+        renderDiagnosticsPending(config.backends);
+      }
+      const checks = await checkBackends();
+      writeCachedHealth(checks);
+      setSummaryDot(summaryToneFromChecks(checks));
+      renderDiagnosticsPanel(checks);
+    } catch (error) {
+      setSummaryDot("error");
+      if (services) services.innerHTML = `<p class="service__state--error">${escapeHtml(error.message)}</p>`;
+    } finally {
+      if (refresh) refresh.disabled = false;
+    }
+  }
+
+  async function initHealth() {
+    const cached = readCachedHealth();
+    if (cached) {
+      setSummaryDot(summaryToneFromChecks(cached.checks));
+      renderDiagnosticsPanel(cached.checks);
+      loadHealth({ silentPanel: true, keepHeader: true });
+      return;
+    }
+
+    try {
+      await getConfig();
+    } catch {
+      setSummaryDot("error");
+      return;
+    }
+    loadHealth({ silentPanel: false });
+  }
+
+  refresh?.addEventListener("click", () => loadHealth());
+
+  // ---------- Espacio 06: Empleados ----------
   const cargarEmpleados = document.getElementById("cargar-empleados");
   const estadoEmpleados = document.getElementById("estado-empleados");
   const tablaEmpleados = document.getElementById("tabla-empleados");
   const empleadosBody = document.getElementById("empleados-body");
+  let listaEmpleados = [];
+
+  const paginacionEmpleados = createPagination({
+    name: "empleados",
+    topEl: document.getElementById("empleados-paginacion-top"),
+    bottomEl: document.getElementById("empleados-paginacion-bottom"),
+    initialSize: 10,
+    allLabel: "todos",
+    onChange: () => renderEmpleados(listaEmpleados, empleadosBody, tablaEmpleados, estadoEmpleados, paginacionEmpleados)
+  });
 
   cargarEmpleados?.addEventListener("click", async () => {
     cargarEmpleados.disabled = true;
-    estadoEmpleados.className = "loading";
-    estadoEmpleados.textContent = "Consultando empleados…";
+    setBannerState(estadoEmpleados, "Consultando empleados…", "loading", { beforeTable: true });
     try {
-      renderEmpleados(await getEmpleados(), empleadosBody, tablaEmpleados, estadoEmpleados);
+      listaEmpleados = await getEmpleados();
+      paginacionEmpleados.setPage(0);
+      renderEmpleados(listaEmpleados, empleadosBody, tablaEmpleados, estadoEmpleados, paginacionEmpleados);
     } catch (error) {
+      listaEmpleados = [];
       empleadosBody.innerHTML = "";
       tablaEmpleados.hidden = true;
-      estadoEmpleados.className = "service__state--error";
-      estadoEmpleados.textContent = `No se pudieron cargar los empleados: ${error.message}`;
+      paginacionEmpleados.hide();
+      setBannerState(estadoEmpleados, `No se pudieron cargar los empleados: ${error.message}`, "error", { beforeTable: true });
     } finally {
       cargarEmpleados.disabled = false;
     }
   });
 
+  // ---------- Espacio 03: Pedir proyecto ----------
   const formPedirProyecto = document.getElementById("form-pedir-proyecto");
   const botonCrearProyecto = document.getElementById("crear-proyecto");
   const botonLimpiarProyecto = document.getElementById("limpiar-proyecto");
@@ -332,15 +791,13 @@ document.addEventListener("DOMContentLoaded", () => {
     const validacion = validarAltaProyecto(new FormData(formPedirProyecto));
     if (!validacion.valido) {
       resultadoPedirProyecto.hidden = true;
-      estadoPedirProyecto.className = "service__state--error";
-      estadoPedirProyecto.textContent = validacion.mensaje;
+      setBannerState(estadoPedirProyecto, validacion.mensaje, "error");
       return;
     }
 
     botonCrearProyecto.disabled = true;
     botonLimpiarProyecto.disabled = true;
-    estadoPedirProyecto.className = "loading";
-    estadoPedirProyecto.textContent = "Registrando proyecto…";
+    setBannerState(estadoPedirProyecto, "Registrando proyecto…", "loading");
     try {
       const proyecto = await crearProyecto(validacion.payload);
       renderProyectoCreado(proyecto, resultadoPedirProyecto, estadoPedirProyecto);
@@ -348,8 +805,7 @@ document.addEventListener("DOMContentLoaded", () => {
     } catch (error) {
       resultadoPedirProyecto.innerHTML = "";
       resultadoPedirProyecto.hidden = true;
-      estadoPedirProyecto.className = "service__state--error";
-      estadoPedirProyecto.textContent = `No se pudo registrar el proyecto: ${error.message}`;
+      setBannerState(estadoPedirProyecto, `No se pudo registrar el proyecto: ${error.message}`, "error");
     } finally {
       botonCrearProyecto.disabled = false;
       botonLimpiarProyecto.disabled = false;
@@ -358,14 +814,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
   botonLimpiarProyecto?.addEventListener("click", () => {
     formPedirProyecto?.reset();
-    resultadoPedirProyecto.innerHTML = "";
-    resultadoPedirProyecto.hidden = true;
-    estadoPedirProyecto.className = "loading";
-    estadoPedirProyecto.textContent = "Completá los campos obligatorios (*) para registrar el proyecto en el Squad 7.";
+    hideAnimated(resultadoPedirProyecto, () => { resultadoPedirProyecto.innerHTML = ""; });
+    setBannerState(estadoPedirProyecto, "", "info", { hidden: true });
   });
 
-  loadHeaderStatus();
-  setInterval(pollHealth, HEALTH_INTERVAL_MS);
+  initHealth();
+  setInterval(() => loadHealth({ silentPanel: true, keepHeader: true }), HEALTH_INTERVAL_MS);
 });
 
 function escapeHtml(value) {
@@ -378,7 +832,6 @@ function escapeHtml(value) {
 // =============================================================================
 
 const SQUAD_PRODUCTOS = 9;
-const IDEAS_POR_PAGINA = 10;
 const TIMEOUT_PRODUCTOS_MS = 20000; // Render (plan gratis) puede tardar en despertar el servicio
 
 // Identificación provisoria (D-03 del Squad 9): los usuarios que carga el perfil demo del backend.
@@ -409,9 +862,36 @@ async function apiProductos(path, { method = "GET", body, usuario } = {}) {
   return datos;
 }
 
-function mostrarEstadoProductos(elemento, mensaje, tipo = "ok") {
-  elemento.className = { ok: "service__state", cargando: "loading", error: "service__state--error" }[tipo];
-  elemento.textContent = mensaje;
+function unirLista(campos) {
+  if (campos.length === 1) return campos[0];
+  if (campos.length === 2) return `${campos[0]} y ${campos[1]}`;
+  return `${campos.slice(0, -1).join(", ")} y ${campos[campos.length - 1]}`;
+}
+
+function formatearGrupo(campos, sufijo = "") {
+  if (campos.length === 0) return "";
+  const [primero, ...resto] = campos;
+  const nombres = [primero.conArt, ...resto.map((c) => c.sinArt)];
+  return `${unirLista(nombres)}${sufijo ? ` ${sufijo}` : ""}`;
+}
+
+function formatearFaltantes(completar = [], elegir = [], { sufijoCompletar = "" } = {}) {
+  const partes = [];
+  if (elegir.length > 0) partes.push(`elegí ${unirLista(elegir)}`);
+  if (completar.length > 0) {
+    const textoCompletar = typeof completar[0] === "string"
+      ? `${unirLista(completar)}${sufijoCompletar ? ` ${sufijoCompletar}` : ""}`
+      : formatearGrupo(completar, sufijoCompletar);
+    partes.push(`completá ${textoCompletar}`);
+  }
+  if (partes.length === 0) return "";
+  const texto = partes.join(" y ");
+  return `${texto.charAt(0).toUpperCase()}${texto.slice(1)}.`;
+}
+
+function mostrarEstadoProductos(elemento, mensaje, tipo = "ok", beforeTable = false, hidden = false) {
+  const tone = { ok: "ok", cargando: "loading", error: "error" }[tipo] || "info";
+  setBannerState(elemento, mensaje, tone, { beforeTable, hidden });
 }
 
 function cargarUsuariosDemo(select) {
@@ -426,52 +906,119 @@ function opcionesProductos(productos, textoVacio, elegido = "") {
     .join("");
 }
 
+function ordenarIdeas(ideas, criterio, direccion) {
+  const factor = direccion === "asc" ? 1 : -1;
+  return [...ideas].sort((a, b) => {
+    let cmp = 0;
+    if (criterio === "votos") {
+      cmp = (Number(a.votos) || 0) - (Number(b.votos) || 0);
+    } else if (criterio === "creacion") {
+      const fechaA = a.fechaPublicacion || a.fechaCreacion || a.creadaEn || a.createdAt;
+      const fechaB = b.fechaPublicacion || b.fechaCreacion || b.creadaEn || b.createdAt;
+      if (fechaA && fechaB) cmp = new Date(fechaA).getTime() - new Date(fechaB).getTime();
+      else cmp = (Number(a.codigo) || 0) - (Number(b.codigo) || 0);
+    } else if (criterio === "titulo") {
+      cmp = String(a.titulo || "").localeCompare(String(b.titulo || ""), "es", { sensitivity: "base" });
+    } else if (criterio === "producto") {
+      cmp = String(a.producto?.nombre || "").localeCompare(String(b.producto?.nombre || ""), "es", { sensitivity: "base" });
+    } else if (criterio === "cuatrimestre") {
+      cmp = String(a.cuatrimestre || "").localeCompare(String(b.cuatrimestre || ""), "es", { sensitivity: "base" });
+    }
+    if (cmp === 0) cmp = (Number(a.codigo) || 0) - (Number(b.codigo) || 0);
+    return cmp * factor;
+  });
+}
+
 // ---------- Espacio 01: Portal de ideas (HU-19, votar) ----------
 
 function iniciarPortalIdeas() {
   const formulario = document.getElementById("form-buscar-ideas");
+  const botonBuscar = document.getElementById("buscar-ideas");
   const usuario = document.getElementById("ideas-usuario");
   const producto = document.getElementById("ideas-producto");
+  const orden = document.getElementById("ideas-orden");
+  const direccion = document.getElementById("ideas-direccion");
   const texto = document.getElementById("ideas-texto");
   const estado = document.getElementById("estado-ideas");
   const tabla = document.getElementById("tabla-ideas");
   const cuerpo = document.getElementById("ideas-body");
-  const anterior = document.getElementById("ideas-anterior");
-  const siguiente = document.getElementById("ideas-siguiente");
-  let pagina = 0;
+  let ultimaPaginaContenido = [];
+
+  const paginacion = createPagination({
+    name: "ideas",
+    topEl: document.getElementById("ideas-paginacion-top"),
+    bottomEl: document.getElementById("ideas-paginacion-bottom"),
+    initialSize: 10,
+    allLabel: "todas",
+    onChange: () => listar({ desdeAccion: true })
+  });
 
   cargarUsuariosDemo(usuario);
+  const queryInicial = new URLSearchParams(location.search).get("q");
+  if (queryInicial && texto) texto.value = queryInicial;
   apiProductos("api/productos")
-    .then((productos) => { producto.innerHTML = opcionesProductos(productos, "Todos los productos"); })
+    .then((productos) => { producto.innerHTML = opcionesProductos(productos, "Todos"); })
     .catch(() => { /* el listado funciona igual sin el filtro por producto */ });
 
-  async function listar() {
-    mostrarEstadoProductos(estado, "Consultando ideas…", "cargando");
-    const parametros = new URLSearchParams({ pagina: String(pagina), tamanio: String(IDEAS_POR_PAGINA) });
+  function renderizarFilas() {
+    const dirActual = direccion?.dataset.direction || "desc";
+    const ordenadas = ordenarIdeas(ultimaPaginaContenido, orden?.value || "votos", dirActual);
+    cuerpo.innerHTML = ordenadas.map((idea) => `<tr data-testid="fila-idea">
+        <td><span class="vote-pill" data-testid="votos-idea">${escapeHtml(idea.votos)}</span></td>
+        <td>
+          <span class="idea-title">${escapeHtml(idea.titulo)}</span>
+          ${idea.descripcion ? `<span class="idea-desc">${escapeHtml(idea.descripcion)}</span>` : ""}
+        </td>
+        <td><span class="badge badge--teal">${escapeHtml(idea.producto.nombre)}</span></td>
+        <td><span class="badge badge--neutral">${escapeHtml(idea.cuatrimestre)}</span></td>
+        <td>${idea.votadaPorMi
+          ? '<button class="button button--outline button--sm" type="button" disabled data-testid="idea-votada">✓ Votado</button>'
+          : `<button class="button button--dark button--sm" type="button" data-idea="${escapeHtml(idea.codigo)}" data-testid="votar-idea">Votar idea</button>`}</td>
+      </tr>`).join("");
+  }
+
+  async function listar({ desdeAccion = false } = {}) {
+    if (desdeAccion && botonBuscar) {
+      botonBuscar.disabled = true;
+      botonBuscar.textContent = "Buscando…";
+    }
+    if (!tabla.hidden) tabla.classList.add("is-loading");
+    const parametros = new URLSearchParams({
+      pagina: String(paginacion.page),
+      tamanio: String(paginacion.size)
+    });
     if (texto.value.trim()) parametros.set("q", texto.value.trim());
     if (producto.value) parametros.set("productoCodigo", producto.value);
     try {
       const resultado = await apiProductos(`api/ideas?${parametros}`, { usuario: usuario.value });
-      cuerpo.innerHTML = resultado.contenido.map((idea) => `<tr data-testid="fila-idea">
-          <td><strong data-testid="votos-idea">${escapeHtml(idea.votos)}</strong></td>
-          <td><strong>${escapeHtml(idea.titulo)}</strong>${idea.descripcion ? `<br><small>${escapeHtml(idea.descripcion)}</small>` : ""}</td>
-          <td>${escapeHtml(idea.producto.nombre)}</td>
-          <td>${escapeHtml(idea.cuatrimestre)}</td>
-          <td>${idea.votadaPorMi
-            ? '<button class="button button--outline" type="button" disabled data-testid="idea-votada">✓ Votado</button>'
-            : `<button class="button button--dark" type="button" data-idea="${escapeHtml(idea.codigo)}" data-testid="votar-idea">Votar idea</button>`}</td>
-        </tr>`).join("");
-      tabla.hidden = resultado.contenido.length === 0;
-      const paginas = Math.max(1, Math.ceil(resultado.total / resultado.tamanio));
-      anterior.hidden = pagina === 0;
-      siguiente.hidden = pagina >= paginas - 1;
-      mostrarEstadoProductos(estado, resultado.total === 0
-        ? "No hay ideas que cumplan la búsqueda."
-        : `${resultado.total} idea${resultado.total === 1 ? "" : "s"} · página ${pagina + 1} de ${paginas}.`);
+      ultimaPaginaContenido = Array.isArray(resultado.contenido) ? resultado.contenido : [];
+      renderizarFilas();
+      tabla.hidden = ultimaPaginaContenido.length === 0;
+      paginacion.update(resultado.total);
+      const paginas = Math.max(1, Math.ceil(resultado.total / paginacion.size));
+      if (resultado.total === 0) {
+        mostrarEstadoProductos(estado, "No hay ideas que cumplan la búsqueda.", "cargando", true, false);
+      } else {
+        mostrarEstadoProductos(
+          estado,
+          `${resultado.total} idea${resultado.total === 1 ? "" : "s"} · página ${paginacion.page + 1} de ${paginas}.`,
+          "ok",
+          true,
+          true
+        );
+      }
     } catch (error) {
+      ultimaPaginaContenido = [];
       cuerpo.innerHTML = "";
       tabla.hidden = true;
-      mostrarEstadoProductos(estado, `No se pudieron cargar las ideas: ${error.message}`, "error");
+      paginacion.hide();
+      mostrarEstadoProductos(estado, `No se pudieron cargar las ideas: ${error.message}`, "error", true);
+    } finally {
+      tabla.classList.remove("is-loading");
+      if (botonBuscar) {
+        botonBuscar.disabled = false;
+        botonBuscar.textContent = "Buscar";
+      }
     }
   }
 
@@ -480,17 +1027,34 @@ function iniciarPortalIdeas() {
     try {
       const idea = await apiProductos(`api/ideas/${boton.dataset.idea}/votos`, { method: "POST", usuario: usuario.value });
       await listar();
-      mostrarEstadoProductos(estado, `Voto registrado: "${idea.titulo}" tiene ${idea.votos} voto${idea.votos === 1 ? "" : "s"}.`);
+      mostrarEstadoProductos(estado, `Voto registrado: "${idea.titulo}" tiene ${idea.votos} voto${idea.votos === 1 ? "" : "s"}.`, "ok", true);
     } catch (error) {
       boton.disabled = false;
-      mostrarEstadoProductos(estado, `No se pudo votar: ${error.message}`, "error");
+      mostrarEstadoProductos(estado, `No se pudo votar: ${error.message}`, "error", true);
     }
   }
 
-  formulario.addEventListener("submit", (evento) => { evento.preventDefault(); pagina = 0; listar(); });
-  usuario.addEventListener("change", () => { pagina = 0; listar(); });
-  anterior.addEventListener("click", () => { pagina -= 1; listar(); });
-  siguiente.addEventListener("click", () => { pagina += 1; listar(); });
+  formulario.addEventListener("submit", (evento) => { evento.preventDefault(); paginacion.setPage(0); listar({ desdeAccion: true }); });
+  usuario.addEventListener("change", () => { paginacion.setPage(0); listar({ desdeAccion: true }); });
+  producto.addEventListener("change", () => { paginacion.setPage(0); listar({ desdeAccion: true }); });
+  function setDireccion(dir) {
+    if (!direccion) return;
+    direccion.dataset.direction = dir;
+    const textEl = direccion.querySelector(".dir-toggle__text");
+    if (textEl) textEl.textContent = dir === "asc" ? "Ascendente" : "Descendente";
+  }
+
+  orden?.addEventListener("change", () => {
+    const esAlfabetico = orden.value === "titulo" || orden.value === "producto";
+    setDireccion(esAlfabetico ? "asc" : "desc");
+    renderizarFilas();
+  });
+
+  direccion?.addEventListener("click", () => {
+    const next = direccion.dataset.direction === "asc" ? "desc" : "asc";
+    setDireccion(next);
+    renderizarFilas();
+  });
   cuerpo.addEventListener("click", (evento) => {
     const boton = evento.target.closest('[data-testid="votar-idea"]');
     if (boton) votar(boton);
@@ -529,9 +1093,17 @@ function iniciarPublicarIdea() {
     .then((productos) => { producto.innerHTML = opcionesProductos(productos, "Elegí un producto"); })
     .catch((error) => mostrarEstadoProductos(estado, `No se pudo cargar el catálogo: ${error.message}`, "error"));
 
-  // Las validaciones las hace el backend (RN-04 y producto obligatorio); acá se muestran sus mensajes.
   formulario.addEventListener("submit", async (evento) => {
     evento.preventDefault();
+    const elegir = [];
+    const completar = [];
+    if (!producto.value) elegir.push("el producto");
+    if (!titulo.value.trim()) completar.push("el título de la idea");
+    if (elegir.length > 0 || completar.length > 0) {
+      mostrarEstadoProductos(estado, formatearFaltantes(completar, elegir), "error");
+      (!producto.value ? producto : titulo).focus();
+      return;
+    }
     boton.disabled = true;
     mostrarEstadoProductos(estado, "Publicando la idea…", "cargando");
     try {
@@ -546,8 +1118,10 @@ function iniciarPublicarIdea() {
       });
       titulo.value = "";
       descripcion.value = "";
-      mostrarEstadoProductos(estado,
-        `Idea "${idea.titulo}" publicada en ${idea.producto.nombre} (${idea.cuatrimestre}), estado ${idea.estado}, ${idea.votos} votos.`);
+      mostrarEstadoProductos(
+        estado,
+        `Idea "${idea.titulo}" publicada en ${idea.producto.nombre} (${idea.cuatrimestre}), estado ${idea.estado}, ${idea.votos} votos.`
+      );
     } catch (error) {
       mostrarEstadoProductos(estado, `Publicación rechazada: ${error.message}`, "error");
     } finally {
@@ -556,12 +1130,141 @@ function iniciarPublicarIdea() {
   });
 }
 
-// ---------- Espacio 07: Catálogo (HU-10 alta de producto, HU-11 alta de versión) ----------
+// ---------- Espacio Catálogo (consulta) y Alta de productos/versiones (HU-10, HU-11) ----------
 
 function iniciarCatalogo() {
+  const MAX_VERSIONES_VISIBLES = 4;
   const estado = document.getElementById("estado-catalogo");
   const tabla = document.getElementById("tabla-catalogo");
   const cuerpo = document.getElementById("catalogo-body");
+  const versionesExpandidas = new Set();
+  let listaProductos = [];
+
+  const paginacion = createPagination({
+    name: "catalogo",
+    topEl: document.getElementById("catalogo-paginacion-top"),
+    bottomEl: document.getElementById("catalogo-paginacion-bottom"),
+    initialSize: 10,
+    allLabel: "todos",
+    onChange: () => renderizarPagina()
+  });
+
+  function renderizarVersiones(producto) {
+    const vigentes = producto.versiones.filter((v) => v.estado === "vigente").map((v) => v.numero);
+    if (vigentes.length === 0) return '<span class="badge badge--neutral">Sin versiones</span>';
+
+    const clave = String(producto.codigo);
+    const expandido = versionesExpandidas.has(clave);
+    const base = vigentes.slice(0, MAX_VERSIONES_VISIBLES);
+    const extras = vigentes.slice(MAX_VERSIONES_VISIBLES);
+    const baseChips = base
+      .map((v) => `<span class="badge badge--teal" title="${escapeHtml(v)}">${escapeHtml(v)}</span>`)
+      .join("");
+
+    if (extras.length === 0) {
+      return `<div class="chip-list">${baseChips}</div>`;
+    }
+
+    const extraChips = extras
+      .map((v) => `<span class="badge badge--teal" title="${escapeHtml(v)}">${escapeHtml(v)}</span>`)
+      .join("");
+
+    return `
+      <div class="chip-group">
+        <div class="chip-list">${baseChips}</div>
+        <div class="chip-extra${expandido ? " is-open" : ""}" aria-hidden="${!expandido}">
+          <div class="chip-extra__inner">${extraChips}</div>
+        </div>
+        <button type="button" class="badge badge--toggle" data-toggle-versiones="${escapeHtml(clave)}" data-ocultas="${extras.length}" aria-expanded="${expandido}">${expandido ? "Ver menos" : `+${extras.length} más`}</button>
+      </div>
+    `;
+  }
+
+  function renderizarPagina() {
+    paginacion.update(listaProductos.length);
+    const visibles = listaProductos.slice(
+      paginacion.page * paginacion.size,
+      (paginacion.page + 1) * paginacion.size
+    );
+
+    cuerpo.innerHTML = visibles.map((p) => `<tr data-testid="fila-producto">
+        <td><span class="badge badge--neutral">${escapeHtml(p.codigo)}</span></td>
+        <td><strong>${escapeHtml(p.nombre)}</strong></td>
+        <td>${escapeHtml(p.descripcion)}</td>
+        <td>${renderizarVersiones(p)}</td>
+      </tr>`).join("");
+    tabla.hidden = listaProductos.length === 0;
+    if (listaProductos.length === 0) {
+      mostrarEstadoProductos(estado, "Todavía no hay productos en el catálogo.", "cargando", true, false);
+    } else {
+      mostrarEstadoProductos(
+        estado,
+        `${listaProductos.length} producto${listaProductos.length === 1 ? "" : "s"} en el catálogo.`,
+        "ok",
+        true,
+        true
+      );
+    }
+  }
+
+  cuerpo.addEventListener("click", (evento) => {
+    const boton = evento.target.closest("[data-toggle-versiones]");
+    if (!boton) return;
+    const clave = boton.dataset.toggleVersiones;
+    const extra = boton.previousElementSibling;
+    const abrir = !versionesExpandidas.has(clave);
+    if (abrir) versionesExpandidas.add(clave);
+    else versionesExpandidas.delete(clave);
+    if (extra?.classList.contains("chip-extra")) {
+      extra.classList.toggle("is-open", abrir);
+      extra.setAttribute("aria-hidden", String(!abrir));
+    }
+    boton.setAttribute("aria-expanded", String(abrir));
+    boton.textContent = abrir ? "Ver menos" : `+${boton.dataset.ocultas} más`;
+  });
+
+  const CATALOGO_CACHE_KEY = "psa_catalogo_cache_v1";
+
+  async function listar() {
+    let tieneCache = false;
+    try {
+      const cached = JSON.parse(sessionStorage.getItem(CATALOGO_CACHE_KEY) || "null");
+      if (Array.isArray(cached) && cached.length > 0) {
+        listaProductos = cached;
+        renderizarPagina();
+        tieneCache = true;
+      }
+    } catch {
+      // Ignorar errores de caché
+    }
+
+    const slowTimer = tieneCache
+      ? null
+      : setTimeout(() => {
+        mostrarEstadoProductos(estado, "Consultando el catálogo…", "cargando", true);
+      }, 400);
+
+    try {
+      listaProductos = await apiProductos("api/productos");
+      clearTimeout(slowTimer);
+      try { sessionStorage.setItem(CATALOGO_CACHE_KEY, JSON.stringify(listaProductos)); } catch {}
+      renderizarPagina();
+    } catch (error) {
+      clearTimeout(slowTimer);
+      if (!tieneCache) {
+        listaProductos = [];
+        cuerpo.innerHTML = "";
+        tabla.hidden = true;
+        paginacion.hide();
+      }
+      mostrarEstadoProductos(estado, `No se pudo cargar el catálogo: ${error.message}`, "error", true);
+    }
+  }
+
+  listar();
+}
+
+function iniciarAltaCatalogo() {
   const formProducto = document.getElementById("form-alta-producto");
   const nombreProducto = document.getElementById("producto-nombre");
   const descripcionProducto = document.getElementById("producto-descripcion");
@@ -576,33 +1279,25 @@ function iniciarCatalogo() {
   const botonVersion = document.getElementById("registrar-version");
   const estadoVersion = document.getElementById("estado-alta-version");
 
-  async function listar() {
-    mostrarEstadoProductos(estado, "Consultando el catálogo…", "cargando");
+  async function cargarSelectProductos() {
     try {
       const productos = await apiProductos("api/productos");
-      cuerpo.innerHTML = productos.map((p) => {
-        const vigentes = p.versiones.filter((v) => v.estado === "vigente").map((v) => v.numero);
-        return `<tr data-testid="fila-producto">
-            <td>${escapeHtml(p.codigo)}</td>
-            <td><strong>${escapeHtml(p.nombre)}</strong></td>
-            <td>${escapeHtml(p.descripcion)}</td>
-            <td>${vigentes.length ? escapeHtml(vigentes.join(", ")) : "Sin versiones"}</td>
-          </tr>`;
-      }).join("");
-      tabla.hidden = productos.length === 0;
       productoVersion.innerHTML = opcionesProductos(productos, "Elegí un producto", productoVersion.value);
-      mostrarEstadoProductos(estado, productos.length
-        ? `${productos.length} producto${productos.length === 1 ? "" : "s"} en el catálogo.`
-        : "Todavía no hay productos en el catálogo.");
     } catch (error) {
-      cuerpo.innerHTML = "";
-      tabla.hidden = true;
-      mostrarEstadoProductos(estado, `No se pudo cargar el catálogo: ${error.message}`, "error");
+      mostrarEstadoProductos(estadoVersion, `No se pudo cargar el catálogo: ${error.message}`, "error");
     }
   }
 
   formProducto.addEventListener("submit", async (evento) => {
     evento.preventDefault();
+    const faltantes = [];
+    if (!nombreProducto.value.trim()) faltantes.push({ conArt: "el nombre", sinArt: "nombre" });
+    if (!descripcionProducto.value.trim()) faltantes.push({ conArt: "la descripción", sinArt: "descripción" });
+    if (faltantes.length > 0) {
+      mostrarEstadoProductos(estadoProducto, formatearFaltantes(faltantes, [], { sufijoCompletar: "del producto" }), "error");
+      (!nombreProducto.value.trim() ? nombreProducto : descripcionProducto).focus();
+      return;
+    }
     botonProducto.disabled = true;
     mostrarEstadoProductos(estadoProducto, "Registrando el producto…", "cargando");
     try {
@@ -612,7 +1307,7 @@ function iniciarCatalogo() {
       });
       formProducto.reset();
       mostrarEstadoProductos(estadoProducto, `Producto "${creado.nombre}" registrado con código ${creado.codigo}, ${creado.estado} y sin versiones.`);
-      await listar();
+      await cargarSelectProductos();
     } catch (error) {
       mostrarEstadoProductos(estadoProducto, `Alta de producto rechazada: ${error.message}`, "error");
     } finally {
@@ -622,8 +1317,16 @@ function iniciarCatalogo() {
 
   formVersion.addEventListener("submit", async (evento) => {
     evento.preventDefault();
-    if (!productoVersion.value) {
-      mostrarEstadoProductos(estadoVersion, "Elegí el producto de la versión.", "error");
+    const elegir = [];
+    const completar = [];
+    let primerCampo = null;
+    if (!productoVersion.value) { elegir.push("el producto"); primerCampo ||= productoVersion; }
+    if (!numeroVersion.value.trim()) { completar.push({ conArt: "el número", sinArt: "número" }); primerCampo ||= numeroVersion; }
+    if (!nombreVersion.value.trim()) { completar.push({ conArt: "el nombre", sinArt: "nombre" }); primerCampo ||= nombreVersion; }
+    if (!descripcionVersion.value.trim()) { completar.push({ conArt: "la descripción", sinArt: "descripción" }); primerCampo ||= descripcionVersion; }
+    if (elegir.length > 0 || completar.length > 0) {
+      mostrarEstadoProductos(estadoVersion, formatearFaltantes(completar, elegir, { sufijoCompletar: "de la versión" }), "error");
+      primerCampo?.focus();
       return;
     }
     botonVersion.disabled = true;
@@ -643,7 +1346,6 @@ function iniciarCatalogo() {
       descripcionVersion.value = "";
       fechaVersion.value = "";
       mostrarEstadoProductos(estadoVersion, `Versión ${version.numero} registrada, ${version.estado}.`);
-      await listar();
     } catch (error) {
       mostrarEstadoProductos(estadoVersion, `Alta de versión rechazada: ${error.message}`, "error");
     } finally {
@@ -651,12 +1353,13 @@ function iniciarCatalogo() {
     }
   });
 
-  listar();
+  cargarSelectProductos();
 }
 
 document.addEventListener("DOMContentLoaded", () => {
   const espacio = document.documentElement.dataset.espacio;
   if (espacio === "portal-ideas") iniciarPortalIdeas();
-  if (espacio === "idea") iniciarPublicarIdea();
+  if (espacio === "publicar-idea") iniciarPublicarIdea();
   if (espacio === "catalogo") iniciarCatalogo();
+  if (espacio === "alta-catalogo") iniciarAltaCatalogo();
 });
