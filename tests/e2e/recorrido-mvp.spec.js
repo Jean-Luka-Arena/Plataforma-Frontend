@@ -8,6 +8,7 @@ test("@mvp ejecutar el recorrido de negocio integrado", async ({ page }) => {
   expect(configResponse.ok(), "No se pudo leer config.json").toBeTruthy();
   const config = await configResponse.json();
   const expectedBackends = config.backends;
+
   page.on("response", (response) => {
     const requested = new URL(response.url());
     const request = response.request();
@@ -32,12 +33,31 @@ test("@mvp ejecutar el recorrido de negocio integrado", async ({ page }) => {
   });
 
   try {
+    // 1. Ingreso a la Plataforma PSA
     await page.goto("/");
-    // Reemplazar estos pasos por el recorrido documentado en docs/integracion/recorrido-mvp.md.
-    await page.getByTestId("accion-explorar").click();
-    await page.getByTestId("campo-accion").fill("prueba de recorrido");
-    await page.getByTestId("accion-continuar").click();
-    await expect(page.getByTestId("resultado-recorrido")).toContainText("prueba de recorrido");
+    await expect(page.getByRole("navigation", { name: "Navegación principal" })).toBeVisible();
+
+    // 2. Squad 9 (Producto) · Consultar catálogo de productos y versiones (HU-10 / HU-11)
+    await page.getByTestId("nav-catalogo").click();
+    await expect(page.getByTestId("espacio-catalogo")).toBeVisible();
+    await expect(page.getByTestId("tabla-catalogo")).toBeVisible({ timeout: 20000 });
+    expect(await page.getByTestId("catalogo-body").locator("tr").count()).toBeGreaterThan(0);
+
+    // 3. Squad 9 (Producto) · Consultar, filtrar y ordenar ideas en el Portal de ideas (HU-19)
+    await page.getByTestId("nav-portal-ideas").click();
+    await expect(page.getByTestId("espacio-portal-ideas")).toBeVisible();
+    await expect(page.getByTestId("tabla-ideas")).toBeVisible({ timeout: 20000 });
+    expect(await page.getByTestId("ideas-body").locator("tr").count()).toBeGreaterThan(0);
+
+    // 4. Squad 9 (Producto) · Abrir Publicar una idea y verificar identificación de cliente (HU-18)
+    await page.getByTestId("nav-idea").click();
+    await expect(page.getByTestId("espacio-idea")).toBeVisible();
+    await expect(page.getByTestId("idea-cliente")).not.toHaveValue("", { timeout: 20000 });
+    await expect(page.getByTestId("idea-cliente")).not.toHaveValue("Consultando…", { timeout: 20000 });
+
+    // TODO (Squad 7 · Implementaciones): agregar los pasos del recorrido de negocio del Squad 7
+    // (por ejemplo, consultar empleados en ?espacio=empleados o registrar/consultar un proyecto)
+    // para que `successfulBusinessBackendIds` incluya también a `squad-7`.
 
     for (const backend of expectedBackends) {
       expect(successfulBusinessBackendIds, `El recorrido no completó una solicitud de negocio a ${backend.id}`).toContain(backend.id);
