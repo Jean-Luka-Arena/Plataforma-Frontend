@@ -58,8 +58,8 @@ test("@tareas crea una tarea con POST /api/proyectos/{codigo}/tareas", async ({ 
     await page.getByTestId("input-tarea-fecha-inicio").fill("2026-10-01");
     await page.getByTestId("input-tarea-tiempo-estimado").fill("8");
     await page.getByTestId("input-tarea-descripcion").fill("Parámetros base");
-    await expect(page.getByTestId("tarea-costo-estimado")).toContainText("200,00");
-    await expect(page.getByTestId("tarea-costo-estimado")).toContainText("25,00");
+    await expect(page.getByTestId("tarea-costo-estimado")).toHaveValue(/200,00/);
+    await expect(page.getByTestId("tarea-costo-estimado")).toHaveValue(/25,00/);
 
     await page.getByTestId("crear-tarea").click();
 
@@ -104,7 +104,7 @@ test("@tareas lista y filtra las tareas del proyecto seleccionado", async ({ pag
     await page.goto("/?espacio=tareas&proyecto=IMP-001");
     await expect(page.getByTestId("espacio-tareas")).toBeVisible();
     await expect(page.getByTestId("select-proyecto-tareas")).toHaveValue("IMP-001");
-    await expect(page.getByTestId("tareas-resumen-proyecto")).toContainText("En proceso");
+    await expect(page.locator("#tareas-resumen-proyecto")).toContainText("En proceso");
     await expect(page.getByTestId("tabla-tareas")).toBeVisible();
 
     const filas = page.getByTestId("tareas-body").locator("tr");
@@ -173,7 +173,7 @@ test("@tareas imputa horas y cambia el estado con PATCH /api/proyectos/{codigo}/
     await expect(page.getByTestId("estado-tareas")).toContainText("Tarea TAR-001 actualizada y totales recalculados.");
     await expect(fila).toContainText("En proceso");
     await expect(fila).toContainText("3.0");
-    await expect(page.getByTestId("tareas-resumen-proyecto")).toContainText("3.0 hs");
+    await expect(page.locator("#tareas-resumen-proyecto")).toContainText("3.0 hs");
     expect(parches).toEqual([{ tiempoReal: 3, estado: "en proceso" }]);
     expect(diagnostics.pageErrors).toEqual([]);
     expect(diagnostics.failedRequests).toEqual([]);

@@ -1087,6 +1087,63 @@ document.addEventListener("DOMContentLoaded", () => {
     listId: "proyecto-cliente-list"
   });
 
+  let todosLosClientesProyecto = null;
+
+  async function cargarTodosLosClientesProyecto() {
+    if (todosLosClientesProyecto) return todosLosClientesProyecto;
+    const porCodigo = new Map();
+    const registrar = (cliente) => {
+      const codigo = String(cliente?.codigo ?? cliente?.clienteCodigo ?? cliente?.id ?? "").trim();
+      const razonSocial = String(cliente?.razonSocial ?? cliente?.nombre ?? codigo).trim();
+      if (codigo && razonSocial) porCodigo.set(codigo, razonSocial);
+    };
+
+    const consultasUsuarios = USUARIOS_DEMO.map((usuario) =>
+      apiProductos("api/usuarios/actual", { usuario: usuario.codigo })
+        .then((actual) => actual?.cliente || null)
+        .catch(() => null)
+    );
+
+    let consultasPorVersion = [];
+    try {
+      const productos = await apiProductos("api/productos");
+      consultasPorVersion = (Array.isArray(productos) ? productos : []).flatMap((producto) =>
+        (Array.isArray(producto.versiones) ? producto.versiones : []).map((version) =>
+          apiProductos(
+            `api/productos/${encodeURIComponent(producto.codigo)}/versiones/${encodeURIComponent(version.numero)}/clientes`
+          )
+            .then((clientes) => (Array.isArray(clientes) ? clientes : []))
+            .catch(() => [])
+        )
+      );
+    } catch {}
+
+    const respuestas = await Promise.all([...consultasUsuarios, ...consultasPorVersion]);
+    respuestas.forEach((respuesta) => {
+      if (Array.isArray(respuesta)) respuesta.forEach(registrar);
+      else if (respuesta) registrar(respuesta);
+    });
+
+    todosLosClientesProyecto = [...porCodigo.entries()]
+      .map(([value, label]) => ({ value, label }))
+      .sort((a, b) => a.label.localeCompare(b.label, "es", { sensitivity: "base" }));
+    return todosLosClientesProyecto;
+  }
+
+  async function vincularClienteVersion(payload) {
+    const cuerpo = {
+      clienteCodigo: Number(payload.clienteCodigo),
+      productoCodigo: Number(payload.productoCodigo),
+      versionNumero: payload.versionNumero
+    };
+    try {
+      await apiProductos("api/clientes-versiones", { method: "POST", body: cuerpo });
+    } catch (error) {
+      const mensaje = String(error?.message || "");
+      if (!/ya (existe|está|esta|registrad|tiene)|duplicad|conflicto|already exists|409/i.test(mensaje)) throw error;
+    }
+  }
+
   async function cargarProductosParaProyecto() {
     if (!selectProyectoProducto) return;
     try {
@@ -1134,21 +1191,20 @@ document.addEventListener("DOMContentLoaded", () => {
 
     comboProyectoCliente.setDisabled(true, "Cargando clientes…");
     try {
-      const clientes = await apiProductos(`api/productos/${encodeURIComponent(prodCod)}/versiones/${encodeURIComponent(verNum)}/clientes`);
-      const lista = (Array.isArray(clientes) ? clientes : []).map((c) => {
-        const cod = String(c.codigo ?? c.clienteCodigo ?? c.id ?? "");
-        const nombre = String(c.razonSocial ?? c.nombre ?? cod);
-        return { value: cod, label: nombre };
-      });
-      comboProyectoCliente.setOptions(lista, lista.length > 0 ? "Elegí un cliente" : "Sin clientes asociados a esta versión");
+      const clientes = await cargarTodosLosClientesProyecto();
+      comboProyectoCliente.setOptions(
+        clientes,
+        clientes.length > 0 ? "Elegí un cliente" : "Sin clientes disponibles"
+      );
     } catch (error) {
       comboProyectoCliente.setDisabled(true, "Sin clientes disponibles");
-      setBannerState(estadoPedirProyecto, `No se pudieron cargar los clientes de la versión: ${error.message}`, "error");
+      setBannerState(estadoPedirProyecto, `No se pudieron cargar los clientes: ${error.message}`, "error");
     }
   });
 
   if (document.documentElement.dataset.espacio === "pedir-proyecto") {
     cargarProductosParaProyecto();
+    cargarTodosLosClientesProyecto().catch(() => {});
   }
 
   formPedirProyecto?.addEventListener("submit", async (event) => {
@@ -1162,8 +1218,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
     botonCrearProyecto.disabled = true;
     botonLimpiarProyecto.disabled = true;
-    setBannerState(estadoPedirProyecto, "Registrando proyecto…", "loading");
+    setBannerState(estadoPedirProyecto, "Vinculando cliente y registrando proyecto…", "loading");
     try {
+      await vincularClienteVersion(validacion.payload);
       const proyecto = await crearProyecto(validacion.payload);
       renderProyectoCreado(proyecto, resultadoPedirProyecto, estadoPedirProyecto);
       formPedirProyecto.reset();
@@ -1175,7 +1232,7 @@ document.addEventListener("DOMContentLoaded", () => {
     } catch (error) {
       resultadoPedirProyecto.innerHTML = "";
       resultadoPedirProyecto.hidden = true;
-      setBannerState(estadoPedirProyecto, `No se pudo registrar el proyecto: ${error.message}`, "error");
+      setBannerState(estadoPedirProyecto, `No se pudo completar el alta: ${error.message}`, "error");
     } finally {
       botonCrearProyecto.disabled = false;
       botonLimpiarProyecto.disabled = false;
