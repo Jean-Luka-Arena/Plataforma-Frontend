@@ -76,7 +76,7 @@ test("@proyectos lista, filtra y ordena los proyectos desde GET /api/proyectos",
   }
 });
 
-test("@proyectos cambia el estado de un proyecto con PATCH /api/proyectos/{codigo}/estado", async ({ page }) => {
+test("@proyectos cambia el estado de un proyecto con PATCH /api/proyectos/{codigo}", async ({ page }) => {
   const diagnostics = captureDiagnostics(page);
   const proyectos = PROYECTOS.map((p) => ({ ...p }));
   const parches = [];
@@ -86,8 +86,8 @@ test("@proyectos cambia el estado de un proyecto con PATCH /api/proyectos/{codig
       contentType: "application/json",
       body: JSON.stringify(proyectos),
     }));
-    await page.route("**/api/proyectos/IMP-001/estado", (route) => {
-      parches.push(route.request().postDataJSON());
+    await page.route("**/api/proyectos/IMP-001", (route) => {
+      parches.push({ method: route.request().method(), body: route.request().postDataJSON() });
       const actualizado = { ...proyectos.find((p) => p.codigo === "IMP-001"), estado: "en proceso" };
       proyectos.splice(proyectos.findIndex((p) => p.codigo === "IMP-001"), 1, actualizado);
       return route.fulfill({
@@ -105,7 +105,7 @@ test("@proyectos cambia el estado de un proyecto con PATCH /api/proyectos/{codig
 
     await expect(fila).toContainText("En proceso");
     await expect(page.locator('[data-iniciar-proyecto="IMP-001"]')).toHaveCount(0);
-    expect(parches).toEqual([{ estado: "en proceso" }]);
+    expect(parches).toEqual([{ method: "PATCH", body: { estado: "en proceso" } }]);
     expect(diagnostics.pageErrors).toEqual([]);
     expect(diagnostics.failedRequests).toEqual([]);
   } finally {

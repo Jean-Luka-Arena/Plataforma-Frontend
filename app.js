@@ -2005,7 +2005,7 @@ function iniciarProyectos() {
     btn.disabled = true;
     try {
       if (btnIniciar) {
-        await apiOperaciones(`api/proyectos/${encodeURIComponent(btnIniciar.dataset.iniciarProyecto)}/estado`, {
+        await apiOperaciones(`api/proyectos/${encodeURIComponent(btnIniciar.dataset.iniciarProyecto)}`, {
           method: "PATCH",
           body: { estado: "en proceso" }
         });
