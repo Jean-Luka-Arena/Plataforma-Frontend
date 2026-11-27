@@ -1885,7 +1885,49 @@ function iniciarProyectos() {
   const tabla = document.getElementById("tabla-proyectos");
   const cuerpo = document.getElementById("proyectos-body");
   const PROYECTOS_CACHE_KEY = "psa_proyectos_cache_v1";
+  const CLIENTES_CACHE_KEY = "psa_clientes_proyectos_cache_v1";
   let listaProyectos = [];
+  let cargandoNombresClientes = false;
+  const nombresClientes = new Map();
+
+  try {
+    const cachedClientes = JSON.parse(sessionStorage.getItem(CLIENTES_CACHE_KEY) || "{}");
+    Object.entries(cachedClientes).forEach(([codigo, nombre]) => nombresClientes.set(codigo, nombre));
+  } catch {}
+
+  async function cargarNombresClientes() {
+    if (cargandoNombresClientes) return;
+    cargandoNombresClientes = true;
+    try {
+      const pendientes = new Map();
+      listaProyectos.forEach((proyecto) => {
+        const producto = String(proyecto.productoCodigo || "").trim();
+        const version = String(proyecto.versionNumero || "").trim();
+        const codigo = String(proyecto.clienteCodigo || "").trim();
+        if (!producto || !version || !codigo || nombresClientes.has(codigo)) return;
+        pendientes.set(`${producto}::${version}`, { producto, version });
+      });
+      if (pendientes.size === 0) return;
+
+      await Promise.all([...pendientes.values()].map(async ({ producto, version }) => {
+        try {
+          const clientes = await apiProductos(
+            `api/productos/${encodeURIComponent(producto)}/versiones/${encodeURIComponent(version)}/clientes`
+          );
+          (Array.isArray(clientes) ? clientes : []).forEach((cliente) => {
+            const codigo = String(cliente.codigo ?? cliente.clienteCodigo ?? cliente.id ?? "").trim();
+            const nombre = String(cliente.razonSocial ?? cliente.nombre ?? codigo).trim();
+            if (codigo && nombre) nombresClientes.set(codigo, nombre);
+          });
+        } catch {}
+      }));
+
+      try { sessionStorage.setItem(CLIENTES_CACHE_KEY, JSON.stringify(Object.fromEntries(nombresClientes))); } catch {}
+      renderizar();
+    } finally {
+      cargandoNombresClientes = false;
+    }
+  }
 
   const paginacion = createPagination({
     name: "proyectos",
@@ -1927,7 +1969,7 @@ function iniciarProyectos() {
       const cerrado = p.estado === "cancelado" || p.estado === "finalizado";
       return `<tr>
         <td><span class="badge badge--neutral">${escapeHtml(p.codigo)}</span></td>
-        <td><strong>${escapeHtml(p.nombre)}</strong><span class="idea-desc">Cliente: ${escapeHtml(p.clienteCodigo)}</span></td>
+        <td><strong>${escapeHtml(p.nombre)}</strong><span class="idea-desc">Cliente: ${escapeHtml(nombresClientes.get(p.clienteCodigo) || p.clienteCodigo || "—")}</span></td>
         <td>${escapeHtml(p.productoCodigo)} · ${/^v/i.test(String(p.versionNumero || "")) ? "" : "v"}${escapeHtml(p.versionNumero)}</td>
         <td><span class="badge ${badgeClaseEstado(p.estado)}">${escapeHtml(capitalizar(p.estado))}</span></td>
         <td class="table-cell--num">${Number(p.horasAcumuladas || 0).toFixed(1)} hs</td>
@@ -1959,6 +2001,7 @@ function iniciarProyectos() {
         if (Array.isArray(cached) && cached.length > 0) {
           listaProyectos = cached;
           renderizar();
+          cargarNombresClientes();
           tieneCache = true;
         }
       } catch {
@@ -1979,6 +2022,7 @@ function iniciarProyectos() {
       try { sessionStorage.setItem(PROYECTOS_CACHE_KEY, JSON.stringify(listaProyectos)); } catch {}
       paginacion.setPage(0);
       renderizar();
+      cargarNombresClientes();
     } catch (error) {
       clearTimeout(slowTimer);
       if (!tieneCache) {

@@ -34,6 +34,23 @@ const PROYECTOS = [
   },
 ];
 
+const CLIENTES = {
+  "PROD-001::2.1": [{ codigo: "CLI-A", razonSocial: "Cliente A S.A." }],
+  "PROD-002::1.0": [{ codigo: "CLI-B", razonSocial: "Cliente B S.A." }],
+  "PROD-003::3.0": [{ codigo: "CLI-C", razonSocial: "Cliente C S.A." }],
+};
+
+async function mockClientes(page) {
+  await Promise.all(Object.entries(CLIENTES).map(([clave, clientes]) => {
+    const [producto, version] = clave.split("::");
+    return page.route(`**/api/productos/${producto}/versiones/${version}/clientes`, (route) => route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify(clientes),
+    }));
+  }));
+}
+
 test("@proyectos lista, filtra y ordena los proyectos desde GET /api/proyectos", async ({ page }) => {
   const diagnostics = captureDiagnostics(page);
   try {
@@ -42,6 +59,7 @@ test("@proyectos lista, filtra y ordena los proyectos desde GET /api/proyectos",
       contentType: "application/json",
       body: JSON.stringify(PROYECTOS),
     }));
+    await mockClientes(page);
 
     await page.goto("/?espacio=proyectos");
     await expect(page.getByTestId("espacio-proyectos")).toBeVisible();
@@ -50,6 +68,8 @@ test("@proyectos lista, filtra y ordena los proyectos desde GET /api/proyectos",
     const filas = page.getByTestId("proyectos-body").locator("tr");
     await expect(filas).toHaveCount(3);
     await expect(filas.nth(0)).toContainText("IMP-001");
+    await expect(filas.nth(0)).toContainText("Cliente A S.A.");
+    await expect(filas.nth(0)).not.toContainText("CLI-A");
     await expect(page.locator("#proyectos-paginacion-bottom")).toContainText("3 resultados");
 
     await page.getByTestId("select-estado-proyectos").selectOption("nuevo");
@@ -57,7 +77,7 @@ test("@proyectos lista, filtra y ordena los proyectos desde GET /api/proyectos",
     await expect(filas.nth(0)).toContainText("IMP-001");
 
     await page.getByTestId("select-estado-proyectos").selectOption("");
-    await page.getByTestId("input-buscar-proyectos").fill("CLI-B");
+    await page.getByTestId("input-buscar-proyectos").fill("Sistema B");
     await expect(filas).toHaveCount(1);
     await expect(filas.nth(0)).toContainText("IMP-002");
 
@@ -96,10 +116,12 @@ test("@proyectos cambia el estado de un proyecto con PATCH /api/proyectos/{codig
         body: JSON.stringify(actualizado),
       });
     });
+    await mockClientes(page);
 
     await page.goto("/?espacio=proyectos");
     const fila = page.getByTestId("proyectos-body").locator("tr").filter({ hasText: "IMP-001" });
     await expect(fila).toContainText("Nuevo");
+    await expect(fila).toContainText("Cliente A S.A.");
 
     await page.locator('[data-iniciar-proyecto="IMP-001"]').click();
 
