@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "tribu": "D",
-  "frontendUrl": "https://PSA-web.onrender.com",
+  "frontendUrl": "https://psa-web.onrender.com",
   "backends": [
     {
       "id": "squad-7",
