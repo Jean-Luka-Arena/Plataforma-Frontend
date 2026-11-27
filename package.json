@@ -3,7 +3,8 @@
   "private": true,
   "scripts": {
     "test:e2e:estructura": "playwright test --grep @estructura",
-    "test:e2e:mvp": "playwright test --grep @mvp"
+    "test:e2e:mvp": "playwright test --grep @mvp",
+    "test:e2e:squad7": "playwright test --grep '@empleados|@pedir-proyecto|@proyectos|@tareas'"
   },
   "devDependencies": {
     "@playwright/test": "^1.56.1"

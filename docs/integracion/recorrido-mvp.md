@@ -17,7 +17,7 @@ El primer corte demostrable comprende las historias `HU-10`, `HU-11`, `HU-18` y 
 | 5 | Publicar una nueva idea asociada al cliente de la cuenta activa (`HU-18`) | `/?espacio=publicar-idea` | `publicar-idea`, `user-switcher-btn` | Identificación con `GET /api/usuarios/actual` y publicación con `POST /api/ideas` | Squad 9 (Producto) | `tests/e2e/recorrido-mvp.spec.js` |
 | 6 | Consultar empleados disponibles (`Squad 7`) | `/?espacio=empleados` | `tabla-empleados` | Carga automática desde `GET /api/empleados` con ordenamiento, búsqueda y paginación | Squad 7 (Implementaciones) | `tests/e2e/empleados.spec.js` |
 | 7 | Registrar un proyecto de implementación (`Squad 7`) | `/?espacio=pedir-proyecto` | `crear-proyecto`, `trigger-proyecto-cliente` | Alta contra `POST /api/proyectos` con selección de producto, versión y combobox buscable de clientes | Squad 7 (Implementaciones) | `tests/e2e/pedir-proyecto.spec.js` |
-| 8 | Consultar proyectos, gestionar tareas e imputar horas (`HU-04`, `HU-05`) | `/?espacio=proyectos`, `/?espacio=tareas`, `/?espacio=alta-tarea` | `tabla-proyectos`, `tabla-tareas`, `crear-tarea` | Consulta y alta separadas contra `/api/proyectos` y `/api/proyectos/{codigo}/tareas` | Squad 7 (Implementaciones) | Pendiente en `recorrido-mvp.spec.js` (Squad 7) |
+| 8 | Consultar proyectos, gestionar tareas e imputar horas (`HU-04`, `HU-05`) | `/?espacio=proyectos`, `/?espacio=tareas`, `/?espacio=alta-tarea` | `tabla-proyectos`, `tabla-tareas`, `crear-tarea` | Consulta y alta separadas contra `/api/proyectos` y `/api/proyectos/{codigo}/tareas` | Squad 7 (Implementaciones) | `tests/e2e/proyectos.spec.js`, `tests/e2e/tareas.spec.js` |
 
 ## Trazabilidad con el frontend
 
@@ -66,7 +66,7 @@ El primer corte demostrable comprende las historias `HU-10`, `HU-11`, `HU-18` y 
 
 - **Base URL configurada en `config.json`**: `https://two026-2c-tpg-squad-7.onrender.com/`
 - **Operaciones conectadas en UI**: consulta automática de empleados (`GET /api/empleados`), alta y seguimiento de proyectos (`/api/proyectos`), y alta/consulta/imputación de tareas (`/api/proyectos/{codigo}/tareas`).
-- **Pendiente de completar por Squad 7**: incorporación de sus pasos en `tests/e2e/recorrido-mvp.spec.js` y actualización de `tests/e2e/empleados.spec.js` / `tests/e2e/pedir-proyecto.spec.js`.
+- **Cobertura E2E**: consulta de empleados en `tests/e2e/recorrido-mvp.spec.js` y `tests/e2e/empleados.spec.js`; alta, consulta y cambio de estado en `tests/e2e/pedir-proyecto.spec.js`, `tests/e2e/proyectos.spec.js` y `tests/e2e/tareas.spec.js`.
 
 Las consultas de `/api/health` se muestran en la pantalla discreta **Estado del sistema** (accesible desde el footer) como soporte operativo y no reemplazan las pruebas de negocio.
 

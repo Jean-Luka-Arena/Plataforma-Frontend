@@ -60,9 +60,12 @@ test("@mvp ejecutar el recorrido de negocio integrado", async ({ page }) => {
     await expect(page.getByTestId("idea-cliente")).not.toHaveValue("", { timeout: 20000 });
     await expect(page.getByTestId("idea-cliente")).not.toHaveValue("Consultando…", { timeout: 20000 });
 
-    // TODO (Squad 7 · Implementaciones): agregar los pasos del recorrido de negocio del Squad 7
-    // (por ejemplo, consultar empleados en ?espacio=empleados o registrar/consultar un proyecto)
-    // para que `successfulBusinessBackendIds` incluya también a `squad-7`.
+    // 5. Squad 7 (Implementaciones) · Consultar empleados disponibles
+    await page.getByTestId("nav-empleados").click();
+    await expect(page.getByTestId("espacio-empleados")).toBeVisible();
+    await expect(page.getByTestId("tabla-empleados")).toBeVisible({ timeout: 20000 });
+    expect(await page.getByTestId("empleados-body").locator("tr").count()).toBeGreaterThan(0);
+    await expect(page.locator("#empleados-paginacion-bottom")).toContainText("resultado");
 
     for (const backend of expectedBackends) {
       expect(successfulBusinessBackendIds, `El recorrido no completó una solicitud de negocio a ${backend.id}`).toContain(backend.id);
