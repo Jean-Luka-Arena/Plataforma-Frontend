@@ -2439,6 +2439,7 @@ function iniciarAltaTarea() {
     if (!nombre) completar.push({ conArt: "el nombre", sinArt: "nombre" });
     if (!fechaInicio) completar.push({ conArt: "la fecha de inicio", sinArt: "fecha de inicio" });
     if (!tiempoEstimado || tiempoEstimado <= 0) completar.push({ conArt: "el tiempo estimado", sinArt: "tiempo estimado" });
+    if (!descripcion) completar.push({ conArt: "la descripción", sinArt: "descripción" });
 
     if (elegir.length > 0 || completar.length > 0) {
       setBannerState(estadoAlta, formatearFaltantes(completar, elegir, { sufijoCompletar: "de la tarea" }), "error");
@@ -2450,7 +2451,7 @@ function iniciarAltaTarea() {
     try {
       const creada = await apiOperaciones(`api/proyectos/${encodeURIComponent(codProy)}/tareas`, {
         method: "POST",
-        body: { nombre, descripcion: descripcion || null, empleadoLegajo, fechaInicio, tiempoEstimado }
+        body: { nombre, descripcion, empleadoLegajo, fechaInicio, tiempoEstimado }
       });
       const proyectoElegido = codProy;
       formAlta.reset();

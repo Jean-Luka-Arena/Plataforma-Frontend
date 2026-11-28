@@ -12,7 +12,7 @@ const EMPLEADOS = [
 function tareasIniciales() {
   return [
     { codigo: "TAR-001", nombre: "Configuración inicial", descripcion: "Parámetros base", empleadoLegajo: "EMP-101", estado: "pendiente", tiempoEstimado: 8, tiempoReal: 0 },
-    { codigo: "TAR-002", nombre: "Capacitación", descripcion: "", empleadoLegajo: "EMP-101", estado: "pendiente", tiempoEstimado: 4, tiempoReal: 0 },
+    { codigo: "TAR-002", nombre: "Capacitación", descripcion: "Sesión con usuarios clave", empleadoLegajo: "EMP-101", estado: "pendiente", tiempoEstimado: 4, tiempoReal: 0 },
   ];
 }
 
@@ -57,6 +57,11 @@ test("@tareas crea una tarea con POST /api/proyectos/{codigo}/tareas", async ({ 
     await page.getByTestId("select-tarea-responsable").selectOption("EMP-101");
     await page.getByTestId("input-tarea-fecha-inicio").fill("2026-10-01");
     await page.getByTestId("input-tarea-tiempo-estimado").fill("8");
+
+    await page.getByTestId("crear-tarea").click();
+    await expect(page.getByTestId("estado-alta-tarea")).toContainText("Completá la descripción de la tarea.");
+    expect(solicitudes).toEqual([]);
+
     await page.getByTestId("input-tarea-descripcion").fill("Parámetros base");
     await expect(page.getByTestId("tarea-costo-estimado")).toHaveValue(/200,00/);
     await expect(page.getByTestId("tarea-costo-estimado")).toHaveValue(/25,00/);
