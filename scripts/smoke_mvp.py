@@ -67,8 +67,10 @@ def smoke_frontend(frontend_url: str) -> None:
     status, body, _headers = request(frontend_url)
     if status != 200:
         raise SystemExit(f"El frontend respondió {status} en {frontend_url}")
-    if "Experiencia integrada" not in body and "Producto de la Tribu" not in body:
-        raise SystemExit("La página no presenta la experiencia integrada de la Tribu")
+    required_selectors = ("data-testid=\"nav-inicio\"", "data-testid=\"iniciar-recorrido\"")
+    missing = [selector for selector in required_selectors if selector not in body]
+    if missing:
+        raise SystemExit(f"La página no expone los controles esperados: {', '.join(missing)}")
 
 
 def smoke_backend(backend: Backend, *, allowed_origin: str) -> None:
