@@ -186,3 +186,88 @@ test("@tareas imputa horas y cambia el estado con PATCH /api/proyectos/{codigo}/
     await attachDiagnostics(test, diagnostics);
   }
 });
+
+test("@tareas preserva tiempoReal nulo, impide completar sin horas y permite editar y cancelar tareas", async ({ page }) => {
+  const diagnostics = captureDiagnostics(page);
+  const empleados = [
+    { legajo: "EMP-101", nombre: "Ana Gómez", costoHora: 25 },
+    { legajo: "EMP-102", nombre: "Bruno Díaz", costoHora: 30 },
+  ];
+  const proyecto = { ...PROYECTOS[0], horasEstimadas: 8 };
+  const tareas = [
+    { codigo: "TAR-010", nombre: "Relevamiento", descripcion: "Análisis inicial", empleadoLegajo: "EMP-101", estado: "pendiente", tiempoEstimado: 8, tiempoReal: null },
+  ];
+  const operaciones = [];
+  page.on("dialog", (dialog) => dialog.accept());
+
+  try {
+    await page.route("**/api/proyectos", (route) => route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify([proyecto]),
+    }));
+    await page.route("**/api/empleados", (route) => route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify(empleados),
+    }));
+    await page.route("**/api/proyectos/IMP-001", (route) => route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ ...proyecto, tareas }),
+    }));
+    await page.route("**/api/proyectos/IMP-001/tareas/TAR-010", (route) => {
+      const metodo = route.request().method();
+      if (metodo === "DELETE") {
+        operaciones.push({ method: "DELETE" });
+        tareas[0].estado = "cancelada";
+      } else {
+        const body = route.request().postDataJSON();
+        operaciones.push({ method: metodo, body });
+        Object.assign(tareas[0], body);
+      }
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify(tareas[0]),
+      });
+    });
+
+    await page.goto("/?espacio=tareas&proyecto=IMP-001");
+    const fila = page.getByTestId("tareas-body").locator("tr").filter({ hasText: "TAR-010" });
+    await expect(fila).toContainText("—");
+
+    await page.locator('[data-estado-select="TAR-010"]').selectOption("completada");
+    await page.locator('[data-guardar-tarea="TAR-010"]').click();
+    await expect(page.getByTestId("estado-tareas")).toContainText("No se puede completar una tarea sin registrar el tiempo real.");
+    expect(operaciones).toEqual([]);
+
+    await page.locator('[data-estado-select="TAR-010"]').selectOption("en proceso");
+    await page.locator('[data-guardar-tarea="TAR-010"]').click();
+    await expect(page.getByTestId("estado-tareas")).toContainText("Tarea TAR-010 actualizada y totales recalculados.");
+    expect(operaciones).toEqual([{ method: "PATCH", body: { estado: "en proceso" } }]);
+
+    await page.locator('[data-editar-tarea="TAR-010"]').click();
+    await expect(page.getByTestId("editor-tarea")).toBeVisible();
+    await expect(page.getByTestId("select-editar-tarea-responsable")).toBeEnabled();
+    await page.getByTestId("select-editar-tarea-responsable").selectOption("EMP-102");
+    await page.getByTestId("input-editar-tarea-estimado").fill("10");
+    await page.getByTestId("input-editar-tarea-descripcion").fill("Análisis validado");
+    await page.getByTestId("guardar-edicion-tarea").click();
+    await expect(fila).toContainText("EMP-102");
+    await expect(fila).toContainText("10.0");
+
+    await page.locator('[data-cancelar-tarea="TAR-010"]').click();
+    await expect(fila).toContainText("Cancelada");
+
+    expect(operaciones).toEqual([
+      { method: "PATCH", body: { estado: "en proceso" } },
+      { method: "PATCH", body: { estado: "en proceso", descripcion: "Análisis validado", tiempoEstimado: 10, empleadoLegajo: "EMP-102" } },
+      { method: "DELETE" },
+    ]);
+    expect(diagnostics.pageErrors).toEqual([]);
+    expect(diagnostics.failedRequests).toEqual([]);
+  } finally {
+    await attachDiagnostics(test, diagnostics);
+  }
+});

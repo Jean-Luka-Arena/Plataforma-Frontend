@@ -2018,15 +2018,48 @@ function iniciarProyectos() {
     });
   }
 
-  function renderizar() {
+  const editorFechas = document.getElementById("editor-fechas-proyecto");
+  const editorFechasTitulo = document.getElementById("editor-fechas-titulo");
+  const formEditarFechas = document.getElementById("form-editar-fechas-proyecto");
+  const inputEditarInicio = document.getElementById("editar-proyecto-inicio");
+  const inputEditarFin = document.getElementById("editar-proyecto-fin");
+  const btnGuardarFechas = document.getElementById("guardar-fechas-proyecto");
+  const btnCerrarFechas = document.getElementById("cerrar-fechas-proyecto");
+  let codigoEditandoFechas = null;
+
+  function cerrarEditorFechas() {
+    codigoEditandoFechas = null;
+    if (editorFechas) editorFechas.hidden = true;
+  }
+
+  function abrirEditorFechas(proyecto) {
+    if (!editorFechas || !proyecto) return;
+    codigoEditandoFechas = proyecto.codigo;
+    if (editorFechasTitulo) {
+      editorFechasTitulo.textContent = `Actualizar fechas de ${proyecto.codigo} · ${proyecto.nombre}`;
+    }
+    if (inputEditarInicio) inputEditarInicio.value = proyecto.fechaInicio || "";
+    if (inputEditarFin) inputEditarFin.value = proyecto.fechaFin || "";
+    editorFechas.hidden = false;
+    inputEditarInicio?.focus();
+  }
+
+  function invalidarCacheProyectos() {
+    try { sessionStorage.removeItem(PROYECTOS_CACHE_KEY); } catch {}
+  }
+
+  function renderizar({ mantenerBanner = false } = {}) {
     const procesados = filtrarYOrdenar();
     paginacion.update(procesados.length);
     const visibles = procesados.slice(paginacion.page * paginacion.size, (paginacion.page + 1) * paginacion.size);
     cuerpo.innerHTML = visibles.map((p) => {
       const cerrado = p.estado === "cancelado" || p.estado === "finalizado";
+      const textoFechas = p.fechaInicio
+        ? `<span class="idea-desc">Inicio: ${escapeHtml(p.fechaInicio)}${p.fechaFin ? ` · Fin aprox.: ${escapeHtml(p.fechaFin)}` : ""}</span>`
+        : "";
       return `<tr>
         <td><span class="badge badge--neutral">${escapeHtml(p.codigo)}</span></td>
-        <td><strong>${escapeHtml(p.nombre)}</strong><span class="idea-desc">Cliente: ${escapeHtml(nombresClientes.get(p.clienteCodigo) || p.clienteCodigo || "—")}</span></td>
+        <td><strong>${escapeHtml(p.nombre)}</strong><span class="idea-desc">Cliente: ${escapeHtml(nombresClientes.get(p.clienteCodigo) || p.clienteCodigo || "—")}</span>${textoFechas}</td>
         <td>${escapeHtml(p.productoCodigo)} · ${/^v/i.test(String(p.versionNumero || "")) ? "" : "v"}${escapeHtml(p.versionNumero)}</td>
         <td><span class="badge ${badgeClaseEstado(p.estado)}">${escapeHtml(capitalizar(p.estado))}</span></td>
         <td class="table-cell--num">${Number(p.horasAcumuladas || 0).toFixed(1)} hs</td>
@@ -2034,7 +2067,11 @@ function iniciarProyectos() {
         <td>
           <div class="table-actions table-actions--stack">
             <a class="button button--outline button--sm" href="?espacio=tareas&proyecto=${encodeURIComponent(p.codigo)}">Tareas</a>
-            ${!cerrado && p.estado === "nuevo" ? `<button type="button" class="button button--dark button--sm" data-iniciar-proyecto="${escapeHtml(p.codigo)}">Iniciar</button>` : ""}
+            ${p.estado === "nuevo" ? `<button type="button" class="button button--dark button--sm" data-iniciar-proyecto="${escapeHtml(p.codigo)}">Iniciar</button>` : ""}
+            ${p.estado === "bloqueado" ? `<button type="button" class="button button--dark button--sm" data-reanudar-proyecto="${escapeHtml(p.codigo)}">Reanudar</button>` : ""}
+            ${p.estado === "nuevo" || p.estado === "en proceso" ? `<button type="button" class="button button--outline button--sm" data-bloquear-proyecto="${escapeHtml(p.codigo)}">Bloquear</button>` : ""}
+            ${p.estado === "en proceso" ? `<button type="button" class="button button--primary button--sm" data-finalizar-proyecto="${escapeHtml(p.codigo)}">Finalizar</button>` : ""}
+            ${!cerrado ? `<button type="button" class="button button--outline button--sm" data-editar-fechas-proyecto="${escapeHtml(p.codigo)}">Fechas</button>` : ""}
             ${!cerrado ? `<button type="button" class="button button--outline button--sm" data-cancelar-proyecto="${escapeHtml(p.codigo)}">Cancelar</button>` : ""}
           </div>
         </td>
@@ -2045,19 +2082,19 @@ function iniciarProyectos() {
       setBannerState(estado, "Todavía no hay proyectos registrados.", "info", { beforeTable: true });
     } else if (procesados.length === 0) {
       setBannerState(estado, "No hay proyectos que coincidan con el filtro.", "info", { beforeTable: true });
-    } else {
+    } else if (!mantenerBanner) {
       setBannerState(estado, "", "ok", { beforeTable: true, hidden: true });
     }
   }
 
-  async function cargar({ usarCache = false } = {}) {
+  async function cargar({ usarCache = false, mantenerBanner = false } = {}) {
     let tieneCache = false;
     if (usarCache) {
       try {
         const cached = JSON.parse(sessionStorage.getItem(PROYECTOS_CACHE_KEY) || "null");
         if (Array.isArray(cached) && cached.length > 0) {
           listaProyectos = cached;
-          renderizar();
+          renderizar({ mantenerBanner });
           cargarNombresClientes();
           tieneCache = true;
         }
@@ -2078,7 +2115,7 @@ function iniciarProyectos() {
       listaProyectos = Array.isArray(datos) ? datos : [];
       try { sessionStorage.setItem(PROYECTOS_CACHE_KEY, JSON.stringify(listaProyectos)); } catch {}
       paginacion.setPage(0);
-      renderizar();
+      renderizar({ mantenerBanner });
       cargarNombresClientes();
     } catch (error) {
       clearTimeout(slowTimer);
@@ -2092,30 +2129,100 @@ function iniciarProyectos() {
     }
   }
 
-  cuerpo?.addEventListener("click", async (e) => {
-    const btnIniciar = e.target.closest("[data-iniciar-proyecto]");
-    const btnCancelar = e.target.closest("[data-cancelar-proyecto]");
-    if (!btnIniciar && !btnCancelar) return;
+  btnCerrarFechas?.addEventListener("click", cerrarEditorFechas);
 
-    if (btnCancelar) {
-      const cod = btnCancelar.dataset.cancelarProyecto;
+  formEditarFechas?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!codigoEditandoFechas) return;
+    const fechaInicio = String(inputEditarInicio?.value || "").trim();
+    const fechaFin = String(inputEditarFin?.value || "").trim();
+    if (!fechaInicio) {
+      setBannerState(estado, "Completá la fecha de inicio del proyecto.", "error", { beforeTable: true });
+      return;
+    }
+    if (fechaFin && fechaFin < fechaInicio) {
+      setBannerState(estado, "La fecha de fin aproximada no puede ser anterior a la fecha de inicio.", "error", { beforeTable: true });
+      return;
+    }
+
+    const cod = codigoEditandoFechas;
+    if (btnGuardarFechas) btnGuardarFechas.disabled = true;
+    try {
+      await apiOperaciones(`api/proyectos/${encodeURIComponent(cod)}`, {
+        method: "PATCH",
+        body: { fechaInicio, fechaFin: fechaFin || null }
+      });
+      invalidarCacheProyectos();
+      cerrarEditorFechas();
+      await cargar({ mantenerBanner: true });
+      setBannerState(estado, `Fechas del proyecto ${cod} actualizadas correctamente.`, "ok", { beforeTable: true });
+    } catch (error) {
+      setBannerState(estado, `Operación rechazada: ${error.message}`, "error", { beforeTable: true });
+    } finally {
+      if (btnGuardarFechas) btnGuardarFechas.disabled = false;
+    }
+  });
+
+  cuerpo?.addEventListener("click", async (e) => {
+    const btnFechas = e.target.closest("[data-editar-fechas-proyecto]");
+    if (btnFechas) {
+      const cod = btnFechas.dataset.editarFechasProyecto;
+      const proy = listaProyectos.find((p) => p.codigo === cod);
+      abrirEditorFechas(proy);
+      return;
+    }
+
+    const btnIniciar = e.target.closest("[data-iniciar-proyecto]");
+    const btnReanudar = e.target.closest("[data-reanudar-proyecto]");
+    const btnBloquear = e.target.closest("[data-bloquear-proyecto]");
+    const btnFinalizar = e.target.closest("[data-finalizar-proyecto]");
+    const btnCancelar = e.target.closest("[data-cancelar-proyecto]");
+    const btn = btnIniciar || btnReanudar || btnBloquear || btnFinalizar || btnCancelar;
+    if (!btn) return;
+
+    let cod = "";
+    let nuevoEstado = null;
+    if (btnIniciar) {
+      cod = btnIniciar.dataset.iniciarProyecto;
+      nuevoEstado = "en proceso";
+    } else if (btnReanudar) {
+      cod = btnReanudar.dataset.reanudarProyecto;
+      nuevoEstado = "en proceso";
+    } else if (btnBloquear) {
+      cod = btnBloquear.dataset.bloquearProyecto;
+      nuevoEstado = "bloqueado";
+    } else if (btnFinalizar) {
+      cod = btnFinalizar.dataset.finalizarProyecto;
+      if (!window.confirm(`¿Confirmás finalizar el proyecto ${cod}? Esta acción es definitiva.`)) return;
+      nuevoEstado = "finalizado";
+    } else if (btnCancelar) {
+      cod = btnCancelar.dataset.cancelarProyecto;
       if (!window.confirm(`¿Confirmás cancelar el proyecto ${cod}?`)) return;
     }
 
-    const btn = btnIniciar || btnCancelar;
     btn.disabled = true;
     try {
-      if (btnIniciar) {
-        await apiOperaciones(`api/proyectos/${encodeURIComponent(btnIniciar.dataset.iniciarProyecto)}`, {
-          method: "PATCH",
-          body: { estado: "en proceso" }
-        });
-      } else {
-        await apiOperaciones(`api/proyectos/${encodeURIComponent(btnCancelar.dataset.cancelarProyecto)}`, {
+      if (btnCancelar) {
+        await apiOperaciones(`api/proyectos/${encodeURIComponent(cod)}`, {
           method: "DELETE"
         });
+      } else {
+        await apiOperaciones(`api/proyectos/${encodeURIComponent(cod)}`, {
+          method: "PATCH",
+          body: { estado: nuevoEstado }
+        });
       }
-      await cargar();
+      invalidarCacheProyectos();
+      if (codigoEditandoFechas === cod) cerrarEditorFechas();
+      await cargar({ mantenerBanner: true });
+      setBannerState(
+        estado,
+        btnCancelar
+          ? `Proyecto ${cod} cancelado correctamente.`
+          : `Proyecto ${cod} actualizado a estado "${nuevoEstado}".`,
+        "ok",
+        { beforeTable: true }
+      );
     } catch (error) {
       btn.disabled = false;
       setBannerState(estado, `Operación rechazada: ${error.message}`, "error", { beforeTable: true });
@@ -2143,6 +2250,11 @@ function iniciarProyectos() {
   cargar({ usarCache: true });
 }
 
+function proyectoPermiteActividadEnTareas(proyecto) {
+  if (!proyecto || !proyecto.estado) return true;
+  return proyecto.estado === "nuevo" || proyecto.estado === "en proceso";
+}
+
 function iniciarTareas() {
   const selectProyecto = document.getElementById("tareas-proyecto-select");
   const resumenProyecto = document.getElementById("tareas-resumen-proyecto");
@@ -2156,7 +2268,79 @@ function iniciarTareas() {
   const estadoLista = document.getElementById("estado-tareas");
   const tabla = document.getElementById("tabla-tareas");
   const cuerpo = document.getElementById("tareas-body");
+  const editorTarea = document.getElementById("editor-tarea");
+  const editorTareaTitulo = document.getElementById("editor-tarea-titulo");
+  const formEditarTarea = document.getElementById("form-editar-tarea");
+  const selectEditarResponsable = document.getElementById("editar-tarea-responsable");
+  const notaEditarResponsable = document.getElementById("editar-tarea-responsable-nota");
+  const selectEditarEstado = document.getElementById("editar-tarea-estado");
+  const inputEditarEstimado = document.getElementById("editar-tarea-tiempo-estimado");
+  const inputEditarReal = document.getElementById("editar-tarea-tiempo-real");
+  const inputEditarDescripcion = document.getElementById("editar-tarea-descripcion");
+  const btnGuardarEdicion = document.getElementById("guardar-edicion-tarea");
+  const btnCerrarEdicion = document.getElementById("cerrar-edicion-tarea");
   let listaTareas = [];
+  let proyectoActual = null;
+  let empleadosCache = null;
+  let tareaEditando = null;
+
+  function invalidarCacheProyectos() {
+    try { sessionStorage.removeItem("psa_proyectos_cache_v1"); } catch {}
+  }
+
+  function cerrarEditorTarea() {
+    tareaEditando = null;
+    if (editorTarea) editorTarea.hidden = true;
+  }
+
+  async function asegurarEmpleados() {
+    if (Array.isArray(empleadosCache)) return empleadosCache;
+    const datos = await apiOperaciones("api/empleados");
+    empleadosCache = Array.isArray(datos) ? datos : [];
+    return empleadosCache;
+  }
+
+  async function abrirEditorTarea(tarea) {
+    if (!editorTarea || !tarea) return;
+    tareaEditando = tarea;
+    if (editorTareaTitulo) {
+      editorTareaTitulo.textContent = `Editar ${tarea.codigo} · ${tarea.nombre}`;
+    }
+    if (selectEditarEstado) selectEditarEstado.value = tarea.estado || "pendiente";
+    if (inputEditarEstimado) inputEditarEstimado.value = tarea.tiempoEstimado != null ? Number(tarea.tiempoEstimado) : "";
+    if (inputEditarReal) inputEditarReal.value = tarea.tiempoReal != null ? Number(tarea.tiempoReal) : "";
+    if (inputEditarDescripcion) inputEditarDescripcion.value = tarea.descripcion || "";
+
+    const tieneHorasReales = tarea.tiempoReal != null && Number(tarea.tiempoReal) > 0;
+    if (notaEditarResponsable) notaEditarResponsable.hidden = !tieneHorasReales;
+    if (selectEditarResponsable) {
+      selectEditarResponsable.disabled = true;
+      selectEditarResponsable.innerHTML = `<option value="${escapeHtml(tarea.empleadoLegajo || "")}">${escapeHtml(tarea.empleadoLegajo || "Cargando…")}</option>`;
+    }
+    editorTarea.hidden = false;
+
+    try {
+      const empleados = await asegurarEmpleados();
+      if (!tareaEditando || tareaEditando.codigo !== tarea.codigo || !selectEditarResponsable) return;
+      const opciones = empleados.some((e) => e.legajo === tarea.empleadoLegajo)
+        ? empleados
+        : [{ legajo: tarea.empleadoLegajo, nombre: tarea.empleadoLegajo, costoHora: null }, ...empleados];
+      selectEditarResponsable.innerHTML = opciones
+        .map((e) => {
+          const costoTexto = e.costoHora != null ? ` ($${escapeHtml(e.costoHora)}/h)` : "";
+          const etiqueta = e.nombre && e.nombre !== e.legajo
+            ? `${escapeHtml(e.legajo)} · ${escapeHtml(e.nombre)}${costoTexto}`
+            : `${escapeHtml(e.legajo)}${costoTexto}`;
+          return `<option value="${escapeHtml(e.legajo)}"${e.legajo === tarea.empleadoLegajo ? " selected" : ""}>${etiqueta}</option>`;
+        })
+        .join("");
+      selectEditarResponsable.disabled = tieneHorasReales;
+    } catch {
+      if (selectEditarResponsable) {
+        selectEditarResponsable.disabled = tieneHorasReales;
+      }
+    }
+  }
 
   const paginacion = createPagination({
     name: "tareas",
@@ -2167,9 +2351,10 @@ function iniciarTareas() {
     onChange: () => renderizarTareas()
   });
 
-  function syncLinkCrearTarea(cod) {
+  function syncLinkCrearTarea(cod, proyecto = proyectoActual) {
     if (!linkCrearTarea) return;
     linkCrearTarea.href = cod ? `?espacio=alta-tarea&proyecto=${encodeURIComponent(cod)}` : "?espacio=alta-tarea";
+    linkCrearTarea.hidden = Boolean(cod && proyecto && !proyectoPermiteActividadEnTareas(proyecto));
   }
 
   async function inicializarSelectProyecto() {
@@ -2189,7 +2374,7 @@ function iniciarTareas() {
         .map((p) => `<option value="${escapeHtml(p.codigo)}"${p.codigo === elegido ? " selected" : ""}>${escapeHtml(p.codigo)} · ${escapeHtml(p.nombre)}</option>`)
         .join("");
 
-      syncLinkCrearTarea(selectProyecto.value);
+      syncLinkCrearTarea(selectProyecto.value, null);
       if (selectProyecto.value) {
         await cargarDetalleYTareas();
       } else {
@@ -2221,10 +2406,36 @@ function iniciarTareas() {
       return cmp * factor;
     });
 
+    const proyectoPermiteEdicion = proyectoPermiteActividadEnTareas(proyectoActual);
     paginacion.update(filtradas.length);
     const visibles = filtradas.slice(paginacion.page * paginacion.size, (paginacion.page + 1) * paginacion.size);
     cuerpo.innerHTML = visibles.map((t) => {
       const cerrada = t.estado === "completada" || t.estado === "cancelada";
+      const textoReal = t.tiempoReal == null ? "—" : Number(t.tiempoReal).toFixed(1);
+      const valorInputHoras = t.tiempoReal == null ? "" : Number(t.tiempoReal);
+      let celdaAcciones = "";
+      if (cerrada) {
+        celdaAcciones = `<span class="badge badge--neutral">${t.estado === "cancelada" ? "Cancelada" : "Cerrada"}</span>`;
+      } else if (!proyectoPermiteEdicion) {
+        celdaAcciones = `<span class="badge badge--neutral">Proyecto ${escapeHtml(proyectoActual?.estado || "cerrado")}</span>`;
+      } else {
+        celdaAcciones = `
+          <div class="task-inline-actions">
+            <input type="number" class="task-hours-input" step="0.5" min="0" placeholder="Hs" value="${valorInputHoras}" data-horas-input="${escapeHtml(t.codigo)}" aria-label="Horas reales de ${escapeHtml(t.codigo)}" />
+            <select class="task-status-select" data-estado-select="${escapeHtml(t.codigo)}" aria-label="Estado de ${escapeHtml(t.codigo)}">
+              <option value="pendiente"${t.estado === "pendiente" ? " selected" : ""}>Pendiente</option>
+              <option value="en proceso"${t.estado === "en proceso" ? " selected" : ""}>En proceso</option>
+              <option value="bloqueada"${t.estado === "bloqueada" ? " selected" : ""}>Bloqueada</option>
+              <option value="completada">Completada</option>
+            </select>
+            <button type="button" class="button button--primary button--sm" data-guardar-tarea="${escapeHtml(t.codigo)}">Guardar</button>
+            <div class="task-inline-actions__sub">
+              <button type="button" class="button button--outline button--sm" data-editar-tarea="${escapeHtml(t.codigo)}">Editar</button>
+              <button type="button" class="button button--outline button--sm" data-cancelar-tarea="${escapeHtml(t.codigo)}">Cancelar</button>
+            </div>
+          </div>
+        `;
+      }
       return `<tr>
         <td><span class="badge badge--neutral">${escapeHtml(t.codigo)}</span></td>
         <td>
@@ -2234,21 +2445,8 @@ function iniciarTareas() {
         <td>${escapeHtml(t.empleadoLegajo)}</td>
         <td><span class="badge ${badgeClaseEstado(t.estado)}">${escapeHtml(capitalizar(t.estado))}</span></td>
         <td class="table-cell--num">${Number(t.tiempoEstimado || 0).toFixed(1)}</td>
-        <td class="table-cell--num">${Number(t.tiempoReal || 0).toFixed(1)}</td>
-        <td>
-          ${cerrada ? '<span class="badge badge--neutral">Cerrada</span>' : `
-            <div class="task-inline-actions">
-              <input type="number" class="task-hours-input" step="0.5" min="0" value="${Number(t.tiempoReal || 0)}" data-horas-input="${escapeHtml(t.codigo)}" aria-label="Horas reales de ${escapeHtml(t.codigo)}" />
-              <select class="task-status-select" data-estado-select="${escapeHtml(t.codigo)}" aria-label="Estado de ${escapeHtml(t.codigo)}">
-                <option value="pendiente"${t.estado === "pendiente" ? " selected" : ""}>Pendiente</option>
-                <option value="en proceso"${t.estado === "en proceso" ? " selected" : ""}>En proceso</option>
-                <option value="bloqueada"${t.estado === "bloqueada" ? " selected" : ""}>Bloqueada</option>
-                <option value="completada">Completada</option>
-              </select>
-              <button type="button" class="button button--primary button--sm" data-guardar-tarea="${escapeHtml(t.codigo)}">Guardar</button>
-            </div>
-          `}
-        </td>
+        <td class="table-cell--num">${textoReal}</td>
+        <td>${celdaAcciones}</td>
       </tr>`;
     }).join("");
     toolbar.hidden = listaTareas.length === 0;
@@ -2264,11 +2462,13 @@ function iniciarTareas() {
 
   async function cargarDetalleYTareas({ mantenerBanner = false } = {}) {
     const cod = selectProyecto.value;
-    syncLinkCrearTarea(cod);
+    cerrarEditorTarea();
     if (cod) {
       try { sessionStorage.setItem(LAST_PROJECT_KEY, cod); } catch {}
     }
     if (!cod) {
+      proyectoActual = null;
+      syncLinkCrearTarea("");
       resumenProyecto.hidden = true;
       tabla.hidden = true;
       toolbar.hidden = true;
@@ -2277,13 +2477,19 @@ function iniciarTareas() {
       return;
     }
     try {
-      const [proyecto, tareas] = await Promise.all([
-        apiOperaciones(`api/proyectos/${encodeURIComponent(cod)}`),
-        apiOperaciones(`api/proyectos/${encodeURIComponent(cod)}/tareas`)
-      ]);
+      const proyecto = await apiOperaciones(`api/proyectos/${encodeURIComponent(cod)}`);
+      const tareas = Array.isArray(proyecto?.tareas)
+        ? proyecto.tareas
+        : await apiOperaciones(`api/proyectos/${encodeURIComponent(cod)}/tareas`);
+      proyectoActual = proyecto || null;
+      syncLinkCrearTarea(cod, proyectoActual);
       resumenProyecto.hidden = false;
+      const kpiEstimadas = proyecto?.horasEstimadas != null
+        ? `<div class="project-kpi"><span>Horas estimadas</span><strong>${Number(proyecto.horasEstimadas).toFixed(1)} hs</strong></div>`
+        : "";
       resumenProyecto.innerHTML = `
         <div class="project-kpi"><span>Estado</span><strong>${escapeHtml(capitalizar(proyecto.estado || "nuevo"))}</strong></div>
+        ${kpiEstimadas}
         <div class="project-kpi"><span>Horas reales</span><strong>${Number(proyecto.horasAcumuladas || 0).toFixed(1)} hs</strong></div>
         <div class="project-kpi"><span>Costo acumulado</span><strong>$${Number(proyecto.costoAcumulado || 0).toFixed(2)}</strong></div>
       `;
@@ -2296,22 +2502,129 @@ function iniciarTareas() {
   }
 
   selectProyecto?.addEventListener("change", () => cargarDetalleYTareas());
+  btnCerrarEdicion?.addEventListener("click", cerrarEditorTarea);
+
+  formEditarTarea?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if (!tareaEditando) return;
+    const codProy = selectProyecto.value;
+    const codTarea = tareaEditando.codigo;
+    const empleadoLegajo = String(selectEditarResponsable?.value || "").trim();
+    const estado = String(selectEditarEstado?.value || "").trim();
+    const rawEstimado = String(inputEditarEstimado?.value || "").trim();
+    const rawReal = String(inputEditarReal?.value || "").trim();
+    const descripcion = String(inputEditarDescripcion?.value || "").trim();
+
+    const tiempoEstimado = Number(rawEstimado);
+    if (!rawEstimado || !Number.isFinite(tiempoEstimado) || tiempoEstimado <= 0) {
+      setBannerState(estadoLista, "El tiempo estimado debe ser mayor a cero.", "error", { beforeTable: true });
+      return;
+    }
+    if (!descripcion) {
+      setBannerState(estadoLista, "Completá la descripción de la tarea.", "error", { beforeTable: true });
+      return;
+    }
+    let tiempoReal = null;
+    if (rawReal !== "") {
+      tiempoReal = Number(rawReal);
+      if (!Number.isFinite(tiempoReal) || tiempoReal < 0) {
+        setBannerState(estadoLista, "El tiempo real no puede ser negativo.", "error", { beforeTable: true });
+        return;
+      }
+    }
+    if (estado === "completada" && tiempoReal === null && tareaEditando.tiempoReal == null) {
+      setBannerState(estadoLista, "No se puede completar una tarea sin registrar el tiempo real.", "error", { beforeTable: true });
+      return;
+    }
+
+    const body = { estado, descripcion, tiempoEstimado };
+    if (tiempoReal !== null) {
+      body.tiempoReal = tiempoReal;
+    }
+    if (empleadoLegajo && empleadoLegajo !== tareaEditando.empleadoLegajo) {
+      body.empleadoLegajo = empleadoLegajo;
+    }
+
+    if (btnGuardarEdicion) btnGuardarEdicion.disabled = true;
+    try {
+      await apiOperaciones(`api/proyectos/${encodeURIComponent(codProy)}/tareas/${encodeURIComponent(codTarea)}`, {
+        method: "PATCH",
+        body
+      });
+      invalidarCacheProyectos();
+      cerrarEditorTarea();
+      await cargarDetalleYTareas({ mantenerBanner: true });
+      setBannerState(estadoLista, `Tarea ${codTarea} actualizada y totales recalculados.`, "ok", { beforeTable: true });
+    } catch (error) {
+      setBannerState(estadoLista, `Error al actualizar tarea: ${error.message}`, "error", { beforeTable: true });
+    } finally {
+      if (btnGuardarEdicion) btnGuardarEdicion.disabled = false;
+    }
+  });
 
   cuerpo?.addEventListener("click", async (e) => {
+    const btnEditar = e.target.closest("[data-editar-tarea]");
+    if (btnEditar) {
+      const codTarea = btnEditar.dataset.editarTarea;
+      const tarea = listaTareas.find((t) => t.codigo === codTarea);
+      await abrirEditorTarea(tarea);
+      return;
+    }
+
+    const btnCancelar = e.target.closest("[data-cancelar-tarea]");
+    if (btnCancelar) {
+      const codProy = selectProyecto.value;
+      const codTarea = btnCancelar.dataset.cancelarTarea;
+      if (!window.confirm(`¿Confirmás cancelar la tarea ${codTarea}?`)) return;
+      btnCancelar.disabled = true;
+      try {
+        await apiOperaciones(`api/proyectos/${encodeURIComponent(codProy)}/tareas/${encodeURIComponent(codTarea)}`, {
+          method: "DELETE"
+        });
+        invalidarCacheProyectos();
+        await cargarDetalleYTareas({ mantenerBanner: true });
+        setBannerState(estadoLista, `Tarea ${codTarea} cancelada correctamente.`, "ok", { beforeTable: true });
+      } catch (error) {
+        btnCancelar.disabled = false;
+        setBannerState(estadoLista, `Error al cancelar tarea: ${error.message}`, "error", { beforeTable: true });
+      }
+      return;
+    }
+
     const btn = e.target.closest("[data-guardar-tarea]");
     if (!btn) return;
     const codProy = selectProyecto.value;
     const codTarea = btn.dataset.guardarTarea;
     const fila = btn.closest("tr");
-    const tiempoReal = Number(fila.querySelector(`[data-horas-input="${codTarea}"]`).value);
+    const tareaOriginal = listaTareas.find((t) => t.codigo === codTarea);
+    const rawHoras = String(fila.querySelector(`[data-horas-input="${codTarea}"]`)?.value ?? "").trim();
     const estado = fila.querySelector(`[data-estado-select="${codTarea}"]`).value;
+
+    let tiempoReal = null;
+    if (rawHoras !== "") {
+      tiempoReal = Number(rawHoras);
+      if (!Number.isFinite(tiempoReal) || tiempoReal < 0) {
+        setBannerState(estadoLista, "El tiempo real no puede ser negativo.", "error", { beforeTable: true });
+        return;
+      }
+    }
+    if (estado === "completada" && tiempoReal === null && tareaOriginal?.tiempoReal == null) {
+      setBannerState(estadoLista, "No se puede completar una tarea sin registrar el tiempo real.", "error", { beforeTable: true });
+      return;
+    }
+
+    const body = { estado };
+    if (tiempoReal !== null) {
+      body.tiempoReal = tiempoReal;
+    }
 
     btn.disabled = true;
     try {
       await apiOperaciones(`api/proyectos/${encodeURIComponent(codProy)}/tareas/${encodeURIComponent(codTarea)}`, {
         method: "PATCH",
-        body: { tiempoReal, estado }
+        body
       });
+      invalidarCacheProyectos();
       await cargarDetalleYTareas({ mantenerBanner: true });
       setBannerState(estadoLista, `Tarea ${codTarea} actualizada y totales recalculados.`, "ok", { beforeTable: true });
     } catch (error) {
@@ -2354,12 +2667,14 @@ function iniciarAltaTarea() {
   const formAlta = document.getElementById("form-alta-tarea");
   const selectProyecto = document.getElementById("alta-tarea-proyecto");
   const selectResponsable = document.getElementById("tarea-responsable");
+  const inputFechaInicio = document.getElementById("tarea-fecha-inicio");
   const inputTiempoEstimado = document.getElementById("tarea-tiempo-estimado");
   const inputCostoEstimado = document.getElementById("tarea-costo-estimado");
   const botonCrear = document.getElementById("crear-tarea");
   const estadoAlta = document.getElementById("estado-alta-tarea");
   const linkVolver = document.getElementById("volver-tareas");
   const costosPorLegajo = new Map();
+  const proyectosPorCodigo = new Map();
 
   function actualizarCostoEstimado() {
     if (!inputCostoEstimado) return;
@@ -2374,6 +2689,13 @@ function iniciarAltaTarea() {
     }
   }
 
+  function syncRestriccionesFecha(cod) {
+    if (!inputFechaInicio) return;
+    const proy = proyectosPorCodigo.get(cod);
+    inputFechaInicio.min = proy?.fechaInicio || "";
+    inputFechaInicio.max = proy?.fechaFin || "";
+  }
+
   function syncVolver(cod) {
     if (!linkVolver) return;
     linkVolver.href = cod ? `?espacio=tareas&proyecto=${encodeURIComponent(cod)}` : "?espacio=tareas";
@@ -2385,8 +2707,12 @@ function iniciarAltaTarea() {
         apiOperaciones("api/proyectos"),
         apiOperaciones("api/empleados")
       ]);
-      const listaProy = Array.isArray(proyectos) ? proyectos : [];
+      const listaProy = (Array.isArray(proyectos) ? proyectos : []).filter(proyectoPermiteActividadEnTareas);
       const listaEmp = Array.isArray(empleados) ? empleados : [];
+      proyectosPorCodigo.clear();
+      listaProy.forEach((p) => {
+        if (p.codigo != null) proyectosPorCodigo.set(String(p.codigo), p);
+      });
       costosPorLegajo.clear();
       listaEmp.forEach((e) => {
         if (e.legajo != null) costosPorLegajo.set(String(e.legajo), Number(e.costoHora));
@@ -2407,6 +2733,7 @@ function iniciarAltaTarea() {
         .map((e) => `<option value="${escapeHtml(e.legajo)}">${escapeHtml(e.legajo)} · ${escapeHtml(e.nombre)} ($${escapeHtml(e.costoHora)}/h)</option>`)
         .join("");
       syncVolver(selectProyecto.value);
+      syncRestriccionesFecha(selectProyecto.value);
       actualizarCostoEstimado();
     } catch (error) {
       setBannerState(estadoAlta, `No se pudieron cargar los datos iniciales: ${error.message}`, "error");
@@ -2415,6 +2742,7 @@ function iniciarAltaTarea() {
 
   selectProyecto?.addEventListener("change", () => {
     syncVolver(selectProyecto.value);
+    syncRestriccionesFecha(selectProyecto.value);
     if (selectProyecto.value) {
       try { sessionStorage.setItem(LAST_PROJECT_KEY, selectProyecto.value); } catch {}
     }
@@ -2446,6 +2774,16 @@ function iniciarAltaTarea() {
       return;
     }
 
+    const proySeleccionado = proyectosPorCodigo.get(codProy);
+    if (proySeleccionado?.fechaInicio && fechaInicio < proySeleccionado.fechaInicio) {
+      setBannerState(estadoAlta, `La fecha de inicio de la tarea no puede ser anterior al inicio del proyecto (${proySeleccionado.fechaInicio}).`, "error");
+      return;
+    }
+    if (proySeleccionado?.fechaFin && fechaInicio > proySeleccionado.fechaFin) {
+      setBannerState(estadoAlta, `La fecha de inicio de la tarea no puede superar el fin aproximado del proyecto (${proySeleccionado.fechaFin}).`, "error");
+      return;
+    }
+
     botonCrear.disabled = true;
     setBannerState(estadoAlta, "Creando tarea…", "loading");
     try {
@@ -2453,9 +2791,11 @@ function iniciarAltaTarea() {
         method: "POST",
         body: { nombre, descripcion, empleadoLegajo, fechaInicio, tiempoEstimado }
       });
+      try { sessionStorage.removeItem("psa_proyectos_cache_v1"); } catch {}
       const proyectoElegido = codProy;
       formAlta.reset();
       selectProyecto.value = proyectoElegido;
+      syncRestriccionesFecha(proyectoElegido);
       actualizarCostoEstimado();
       setBannerState(estadoAlta, `Tarea ${creada.codigo} "${creada.nombre}" creada correctamente.`, "ok");
     } catch (error) {

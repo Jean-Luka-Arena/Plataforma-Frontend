@@ -514,6 +514,31 @@
 
               <p id="estado-proyectos" class="status-banner status-banner--before-table loading" data-testid="estado-proyectos" role="status" aria-live="polite" hidden></p>
 
+              <div id="editor-fechas-proyecto" class="inline-editor" data-testid="editor-fechas-proyecto" hidden>
+                <div class="inline-editor__header">
+                  <div>
+                    <h4 id="editor-fechas-titulo">Actualizar fechas del proyecto</h4>
+                    <p class="inline-editor__hint">Ajustá la fecha de inicio o la fecha de fin aproximada del proyecto seleccionado.</p>
+                  </div>
+                </div>
+                <form id="form-editar-fechas-proyecto" class="project-form" novalidate>
+                  <div class="form-grid">
+                    <div class="form-field">
+                      <label class="field-label" for="editar-proyecto-inicio">Fecha de inicio *</label>
+                      <input id="editar-proyecto-inicio" name="fechaInicio" type="date" required data-testid="input-editar-proyecto-inicio" />
+                    </div>
+                    <div class="form-field">
+                      <label class="field-label" for="editar-proyecto-fin">Fecha de fin aproximada</label>
+                      <input id="editar-proyecto-fin" name="fechaFin" type="date" data-testid="input-editar-proyecto-fin" />
+                    </div>
+                  </div>
+                  <div class="form-actions">
+                    <button id="guardar-fechas-proyecto" class="button button--primary button--sm" type="submit" data-testid="guardar-fechas-proyecto">Guardar fechas</button>
+                    <button id="cerrar-fechas-proyecto" class="button button--outline button--sm" type="button" data-testid="cerrar-fechas-proyecto">Cerrar</button>
+                  </div>
+                </form>
+              </div>
+
               <div id="tabla-proyectos" class="table-wrap" data-testid="tabla-proyectos" hidden>
                 <table aria-label="Proyectos de implementación">
                   <thead>
@@ -539,7 +564,7 @@
               <div>
                 <p class="eyebrow">IMPLEMENTACIONES · CONSULTA</p>
                 <h2 id="tareas-title">Tareas e imputación de horas</h2>
-                <p class="space__lead">Consultá las tareas de cada proyecto, actualizá su estado e imputá el tiempo real trabajado.</p>
+                <p class="space__lead">Consultá las tareas de cada proyecto, actualizá su estado, editá su planificación, imputá horas o dalas de baja.</p>
               </div>
               <a id="ir-crear-tarea" class="button button--primary" href="?espacio=alta-tarea" data-testid="ir-crear-tarea">Crear tarea</a>
             </header>
@@ -548,7 +573,7 @@
               <div class="panel__header">
                 <div>
                   <h3>Tareas del proyecto</h3>
-                  <p>Elegí un proyecto para ver sus tareas, actualizar estados o imputar horas reales.</p>
+                  <p>Elegí un proyecto para ver sus tareas, actualizar estados, editar detalles, imputar horas reales o cancelar tareas abiertas.</p>
                 </div>
               </div>
 
@@ -604,6 +629,51 @@
 
               <p id="estado-tareas" class="status-banner status-banner--before-table loading" data-testid="estado-tareas" role="status" aria-live="polite" hidden></p>
 
+              <div id="editor-tarea" class="inline-editor" data-testid="editor-tarea" hidden>
+                <div class="inline-editor__header">
+                  <div>
+                    <h4 id="editor-tarea-titulo">Editar tarea</h4>
+                    <p id="editor-tarea-subtitulo" class="inline-editor__hint">Actualizá responsable, estimación, tiempo real, estado o descripción.</p>
+                  </div>
+                </div>
+                <form id="form-editar-tarea" class="project-form" novalidate>
+                  <div class="form-grid">
+                    <div class="form-field">
+                      <label class="field-label" for="editar-tarea-responsable">Responsable *</label>
+                      <select id="editar-tarea-responsable" name="empleadoLegajo" data-testid="select-editar-tarea-responsable">
+                        <option value="">Cargando empleados…</option>
+                      </select>
+                      <small id="editar-tarea-responsable-nota" class="inline-editor__hint" hidden>No se puede reasignar responsable con tiempo real registrado.</small>
+                    </div>
+                    <div class="form-field">
+                      <label class="field-label" for="editar-tarea-estado">Estado *</label>
+                      <select id="editar-tarea-estado" name="estado" data-testid="select-editar-tarea-estado">
+                        <option value="pendiente">Pendiente</option>
+                        <option value="en proceso">En proceso</option>
+                        <option value="bloqueada">Bloqueada</option>
+                        <option value="completada">Completada</option>
+                      </select>
+                    </div>
+                    <div class="form-field">
+                      <label class="field-label" for="editar-tarea-tiempo-estimado">Tiempo estimado (hs) *</label>
+                      <input id="editar-tarea-tiempo-estimado" name="tiempoEstimado" type="number" step="0.5" min="0.5" required data-testid="input-editar-tarea-estimado" />
+                    </div>
+                    <div class="form-field">
+                      <label class="field-label" for="editar-tarea-tiempo-real">Tiempo real (hs)</label>
+                      <input id="editar-tarea-tiempo-real" name="tiempoReal" type="number" step="0.5" min="0" placeholder="Sin registrar" data-testid="input-editar-tarea-real" />
+                    </div>
+                    <div class="form-field form-field--full">
+                      <label class="field-label" for="editar-tarea-descripcion">Descripción *</label>
+                      <textarea id="editar-tarea-descripcion" name="descripcion" rows="2" maxlength="500" required data-testid="input-editar-tarea-descripcion"></textarea>
+                    </div>
+                  </div>
+                  <div class="form-actions">
+                    <button id="guardar-edicion-tarea" class="button button--primary button--sm" type="submit" data-testid="guardar-edicion-tarea">Guardar cambios</button>
+                    <button id="cerrar-edicion-tarea" class="button button--outline button--sm" type="button" data-testid="cerrar-edicion-tarea">Cerrar</button>
+                  </div>
+                </form>
+              </div>
+
               <div id="tabla-tareas" class="table-wrap" data-testid="tabla-tareas" hidden>
                 <table aria-label="Tareas del proyecto">
                   <thead>
@@ -614,7 +684,7 @@
                       <th scope="col">Estado</th>
                       <th scope="col" class="table-cell--num">Estimado (hs)</th>
                       <th scope="col" class="table-cell--num">Real (hs)</th>
-                      <th scope="col">Imputar / Estado</th>
+                      <th scope="col">Acciones</th>
                     </tr>
                   </thead>
                   <tbody id="tareas-body" data-testid="tareas-body"></tbody>

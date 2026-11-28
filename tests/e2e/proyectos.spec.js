@@ -134,3 +134,80 @@ test("@proyectos cambia el estado de un proyecto con PATCH /api/proyectos/{codig
     await attachDiagnostics(test, diagnostics);
   }
 });
+
+test("@proyectos permite bloquear, reanudar, editar fechas, finalizar y cancelar proyectos", async ({ page }) => {
+  const diagnostics = captureDiagnostics(page);
+  const proyectos = PROYECTOS.map((p) => ({
+    ...p,
+    fechaInicio: "2026-10-01",
+    fechaFin: "2026-12-01",
+  }));
+  const operaciones = [];
+  page.on("dialog", (dialog) => dialog.accept());
+
+  try {
+    await page.route("**/api/proyectos", (route) => route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify(proyectos),
+    }));
+    await page.route("**/api/proyectos/*", (route) => {
+      const metodo = route.request().method();
+      const codigo = route.request().url().split("/").pop();
+      const idx = proyectos.findIndex((p) => p.codigo === codigo);
+      if (metodo === "DELETE") {
+        operaciones.push({ codigo, method: "DELETE" });
+        proyectos[idx] = { ...proyectos[idx], estado: "cancelado" };
+      } else {
+        const body = route.request().postDataJSON();
+        operaciones.push({ codigo, method: metodo, body });
+        proyectos[idx] = {
+          ...proyectos[idx],
+          ...(body.estado ? { estado: body.estado } : {}),
+          ...(body.fechaInicio ? { fechaInicio: body.fechaInicio } : {}),
+          ...(Object.prototype.hasOwnProperty.call(body, "fechaFin") ? { fechaFin: body.fechaFin } : {}),
+        };
+      }
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify(proyectos[idx]),
+      });
+    });
+    await mockClientes(page);
+
+    await page.goto("/?espacio=proyectos");
+    const filaImp2 = page.getByTestId("proyectos-body").locator("tr").filter({ hasText: "IMP-002" });
+    await page.locator('[data-bloquear-proyecto="IMP-002"]').click();
+    await expect(filaImp2).toContainText("Bloqueado");
+
+    await page.locator('[data-reanudar-proyecto="IMP-002"]').click();
+    await expect(filaImp2).toContainText("En proceso");
+
+    await page.locator('[data-editar-fechas-proyecto="IMP-002"]').click();
+    await expect(page.getByTestId("editor-fechas-proyecto")).toBeVisible();
+    await page.getByTestId("input-editar-proyecto-fin").fill("2026-12-20");
+    await page.getByTestId("guardar-fechas-proyecto").click();
+    await expect(filaImp2).toContainText("2026-12-20");
+
+    await page.locator('[data-finalizar-proyecto="IMP-002"]').click();
+    await expect(filaImp2).toContainText("Finalizado");
+    await expect(page.locator('[data-cancelar-proyecto="IMP-002"]')).toHaveCount(0);
+
+    const filaImp1 = page.getByTestId("proyectos-body").locator("tr").filter({ hasText: "IMP-001" });
+    await page.locator('[data-cancelar-proyecto="IMP-001"]').click();
+    await expect(filaImp1).toContainText("Cancelado");
+
+    expect(operaciones).toEqual([
+      { codigo: "IMP-002", method: "PATCH", body: { estado: "bloqueado" } },
+      { codigo: "IMP-002", method: "PATCH", body: { estado: "en proceso" } },
+      { codigo: "IMP-002", method: "PATCH", body: { fechaInicio: "2026-10-01", fechaFin: "2026-12-20" } },
+      { codigo: "IMP-002", method: "PATCH", body: { estado: "finalizado" } },
+      { codigo: "IMP-001", method: "DELETE" },
+    ]);
+    expect(diagnostics.pageErrors).toEqual([]);
+    expect(diagnostics.failedRequests).toEqual([]);
+  } finally {
+    await attachDiagnostics(test, diagnostics);
+  }
+});
