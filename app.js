@@ -2003,6 +2003,7 @@ function iniciarProyectos() {
       return String(p.codigo || "").toLowerCase().includes(q)
         || String(p.nombre || "").toLowerCase().includes(q)
         || String(p.clienteCodigo || "").toLowerCase().includes(q)
+        || String(nombresClientes.get(p.clienteCodigo) || "").toLowerCase().includes(q)
         || String(p.productoCodigo || "").toLowerCase().includes(q);
     });
     const crit = orden?.value || "codigo";

@@ -81,6 +81,10 @@ test("@proyectos lista, filtra y ordena los proyectos desde GET /api/proyectos",
     await expect(filas).toHaveCount(1);
     await expect(filas.nth(0)).toContainText("IMP-002");
 
+    await page.getByTestId("input-buscar-proyectos").fill("Cliente A S.A.");
+    await expect(filas).toHaveCount(1);
+    await expect(filas.nth(0)).toContainText("IMP-001");
+
     await page.getByTestId("input-buscar-proyectos").fill("");
     await page.getByTestId("select-orden-proyectos").selectOption("horas");
     await expect(filas.nth(0)).toContainText("IMP-003");
