@@ -7,6 +7,7 @@ const LAST_PROJECT_KEY = "psa_last_project";
 const EMPLEADOS_PATH = "api/empleados";
 const PROYECTOS_PATH = "api/proyectos";
 const SQUAD_OPERACIONES = 7;
+const TIMEOUT_OPERACIONES_MS = 20000;
 const PAGE_SIZE_OPTIONS = [10, 20, 50, 100];
 
 const USUARIOS_DEMO = [
@@ -375,7 +376,7 @@ async function crearProyecto(payload) {
       Accept: "application/json"
     },
     body: JSON.stringify(payload),
-    signal: AbortSignal.timeout(8000)
+    signal: AbortSignal.timeout(TIMEOUT_OPERACIONES_MS)
   });
 
   if (!response.ok) {
@@ -1893,8 +1894,6 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 
 // Implementaciones: Proyectos y Tareas
-const TIMEOUT_OPERACIONES_MS = 20000;
-
 async function apiOperaciones(path, { method = "GET", body } = {}) {
   const url = await getBackendUrl(SQUAD_OPERACIONES, path);
   const headers = { Accept: "application/json" };
