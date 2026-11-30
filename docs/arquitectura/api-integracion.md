@@ -4,9 +4,9 @@
 
 Este documento define el contrato de integración entre el frontend compartido de la Plataforma PSA y los backends de los Squads 7 y 9.
 
-La integración utiliza HTTP/REST y JSON. En el entorno publicado, el frontend y los backends deberán utilizar HTTPS y estar configurados para permitir las solicitudes necesarias desde el origen del frontend.
+La integración utiliza HTTP/REST y JSON. En el entorno publicado, el frontend y los backends usan HTTPS, y ambos backends permiten por CORS las solicitudes desde el origen del frontend.
 
-Los contratos de negocio se completarán y verificarán contra las implementaciones reales de cada squad antes de considerar terminada la integración funcional.
+Los contratos de este documento se contrastaron el 29/11/2026 con la especificación OpenAPI publicada por cada backend y con las llamadas que realiza el frontend.
 
 ## 2. Squads participantes
 
@@ -19,17 +19,16 @@ Los backends permanecen en sus respectivos repositorios. El frontend de la Tribu
 
 ## 3. Endpoints de infraestructura
 
-| Método | Ruta | Propósito | Estado |
+| Método | Ruta | Propósito | Estado (29/11/2026) |
 |---|---|---|---|
-| GET | `/api/health` | Consultar la disponibilidad de un backend. | Ruta definida en la plantilla de integración; verificar en cada implementación. |
-| GET | `/docs` | Consultar la documentación interactiva del backend. | Recomendado; verificar disponibilidad real. |
-| GET | `/v3/api-docs` | Obtener la especificación OpenAPI. | Recomendado; verificar disponibilidad real. |
-| GET | `/config.json` | Obtener la configuración del frontend servido desde la raíz. | Obligatorio para la configuración de la aplicación. |
+| GET | `/api/health` | Consultar la disponibilidad de un backend. | Ambos backends responden `200` con `status` igual a `ok`. |
+| GET | `/docs` | Consultar la documentación interactiva del backend. | En ambos backends redirige a `/swagger-ui.html`. |
+| GET | `/v3/api-docs` | Obtener la especificación OpenAPI. | Publicada por ambos backends. |
+| GET | `/config.json` | Obtener la configuración del frontend servido desde la raíz. | El frontend publicado entrega la misma configuración que `config.json` de este repositorio. |
 
 La ruta de configuración se solicita normalmente como `/config.json` desde la raíz del frontend.
 
 El endpoint de salud se utiliza exclusivamente para diagnóstico. Una respuesta satisfactoria de salud no demuestra que las operaciones de negocio funcionen.
-
 
 ## 4. Recorrido de negocio del MVP
 
@@ -46,18 +45,35 @@ Las operaciones previstas son:
 
 Estas operaciones representan las capacidades priorizadas, no una secuencia técnica obligatoria ni una única transacción. El frontend deberá ofrecer una experiencia integrada y mostrar los resultados o errores de forma comprensible.
 
-### Contratos de negocio pendientes de confirmar
+### Contratos de negocio
 
-| Historia | Operación | Squad responsable | Método y ruta | Estado |
-|---|---|---|---|---|
-| HU-04 | Imputar horas en un proyecto | Squad 7 | Pendiente de verificar | No confirmado |
-| HU-05 | Consultar horas y costos de un proyecto | Squad 7 | Pendiente de verificar | No confirmado |
-| HU-10 | Registrar un producto | Squad 9 | Pendiente de verificar | No confirmado |
-| HU-11 | Registrar una versión de producto | Squad 9 | Pendiente de verificar | No confirmado |
-| HU-18 | Publicar una idea | Squad 9 | Pendiente de verificar | No confirmado |
-| HU-19 | Votar una idea publicada | Squad 9 | Pendiente de verificar | No confirmado |
+| Historia | Operación | Squad responsable | Método y ruta | Datos de la solicitud | Datos de la respuesta |
+|---|---|---|---|---|---|
+| HU-04 | Imputar horas en un proyecto | Squad 7 | `PATCH /api/proyectos/{codigoProyecto}/tareas/{codigoTarea}` | Cuerpo con `tiempoReal`; el frontend también envía `estado` | Tarea actualizada, con `tiempoReal` |
+| HU-05 | Consultar horas y costos de un proyecto | Squad 7 | `GET /api/proyectos/{codigo}` | Código del proyecto en la ruta | Proyecto con `horasEstimadas`, `horasAcumuladas`, `costoAcumulado` y `tareas` |
+| HU-10 | Registrar un producto | Squad 9 | `POST /api/productos` | Cuerpo con `nombre` y `descripcion` | `201` con el producto creado |
+| HU-11 | Registrar una versión de producto | Squad 9 | `POST /api/productos/{codigo}/versiones` | Cuerpo con `numero`, `nombre`, `descripcion` y `fechaRelease` (opcional) | `201` con la versión creada |
+| HU-18 | Publicar una idea | Squad 9 | `POST /api/ideas` | Encabezado `X-Usuario-Codigo`; cuerpo con `productoCodigo`, `titulo` y `descripcion` (opcional) | `201` con la idea publicada |
+| HU-19 | Votar una idea publicada | Squad 9 | `POST /api/ideas/{codigo}/votos` | Encabezado `X-Usuario-Codigo`; sin cuerpo | `201` con la idea y sus votos actualizados |
 
-No se deben reemplazar estos datos pendientes por rutas supuestas. Antes de implementar cada operación, se deben consultar las especificaciones OpenAPI, la documentación o los responsables de cada backend.
+La API del Squad 7 no expone una ruta separada para imputaciones: las horas se registran en el `tiempoReal` de cada tarea.
+
+Los códigos de respuesta, las validaciones y los errores del Squad 9 se detallan en `docs/arquitectura/api-modulo.md` de su repositorio. La especificación OpenAPI es la referencia de las rutas y los modelos del Squad 7.
+
+### Otras operaciones que consume el frontend
+
+| Squad | Método y ruta | Uso |
+|---|---|---|
+| Squad 7 | `GET /api/empleados` | Consultar empleados y su costo por hora. |
+| Squad 7 | `GET /api/proyectos` y `POST /api/proyectos` | Consultar y registrar proyectos. |
+| Squad 7 | `PATCH /api/proyectos/{codigo}` y `DELETE /api/proyectos/{codigo}` | Modificar un proyecto o darlo de baja. |
+| Squad 7 | `GET` y `POST /api/proyectos/{codigoProyecto}/tareas` | Consultar y crear tareas. |
+| Squad 7 | `PATCH` y `DELETE /api/proyectos/{codigoProyecto}/tareas/{codigoTarea}` | Modificar una tarea o darla de baja. |
+| Squad 9 | `GET /api/productos` y `GET /api/productos/{codigo}/versiones` | Consultar el catálogo y las versiones. |
+| Squad 9 | `GET /api/productos/{codigo}/versiones/{numero}/clientes` | Consultar los clientes de una versión. |
+| Squad 9 | `POST /api/clientes-versiones` | Vincular un cliente con una versión al registrar un proyecto. |
+| Squad 9 | `GET /api/ideas` | Consultar las ideas del portal. |
+| Squad 9 | `GET /api/usuarios/actual` | Identificar al usuario activo y su cliente. |
 
 La consulta del reporte de implementaciones por producto (HU-09) no forma parte de las seis historias priorizadas para este primer corte.
 
@@ -90,24 +106,23 @@ Para cada backend se debe registrar:
 
 | Dato | Squad 7 | Squad 9 |
 |---|---|---|
-| URL pública | Pendiente de confirmar | Pendiente de confirmar |
-| Repositorio y revisión de origen | Pendiente de verificar | Pendiente de verificar |
-| Ruta de salud comprobada | Pendiente de verificar | Pendiente de verificar |
-| Especificación OpenAPI comprobada | Pendiente de verificar | Pendiente de verificar |
-| Operaciones de negocio utilizadas | Reporte de implementaciones por producto | Alta de producto y versión |
-| Origen del frontend permitido por CORS | Pendiente de verificar | Pendiente de verificar |
+| URL pública | `https://two026-2c-tpg-squad-7.onrender.com` | `https://productos-psa.onrender.com` |
+| Repositorio | `https://github.com/FIUBA-IS1/2026-2c-tpg-squad-7` | `https://github.com/FIUBA-IS1/2026-2c-tpg-squad-9` |
+| Ruta de salud comprobada | `/api/health` (29/11/2026) | `/api/health` (29/11/2026) |
+| Especificación OpenAPI comprobada | `/v3/api-docs` (29/11/2026) | `/v3/api-docs` (29/11/2026) |
+| Operaciones de negocio utilizadas | Empleados, proyectos, tareas e imputación de horas | Catálogo, versiones, clientes por versión, usuario activo y portal de ideas |
+| Origen del frontend permitido por CORS | `https://psa-web.onrender.com` (29/11/2026) | `https://psa-web.onrender.com` (29/11/2026) |
+
+El CORS se comprobó en las consultas de health y en solicitudes preflight (`OPTIONS`) de operaciones de escritura. Las pruebas E2E del recorrido se ejecutaron contra el frontend publicado el 28/11/2026; los resultados están en `entregas/integracion-02.md`.
 
 La prueba estructural del frontend y la prueba funcional del recorrido son verificaciones diferentes.
 
 La prueba estructural comprueba la interfaz y su navegación. La aceptación funcional exige ejecutar las operaciones de negocio correspondientes y comprobar que el recorrido integrado alcanza los backends participantes.
 
-## 8. Pendientes para cerrar el contrato
+## 8. Mantenimiento del contrato
 
-1. Obtener las rutas y los modelos de request/response reales de las operaciones del Squad 7.
-2. Obtener las rutas y los modelos de request/response reales de las operaciones del Squad 9.
-3. Confirmar las URLs públicas y la configuración CORS de ambos servicios.
-4. Verificar las rutas de salud y la disponibilidad de OpenAPI.
-5. Actualizar `config.json` con la Tribu D y los servicios reales.
-6. Implementar el recorrido funcional en el frontend.
-7. Ejecutar y verificar las pruebas E2E estructurales y funcionales.
+Cuando cambie una operación que consume el frontend, o después de un despliegue:
 
+1. Contrastar las rutas y los modelos con la especificación OpenAPI del backend y actualizar este documento.
+2. Si cambia una URL, actualizar `config.json`; si cambia el dominio del frontend, actualizar también el CORS de ambos backends.
+3. Ejecutar el smoke test y las pruebas E2E indicadas en `docs/operacion/guia-tribu.md`.
