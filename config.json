@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
   "tribu": "D",
-  "frontendUrl": "https://tribu-d.example.com",
+  "frontendUrl": "https://psa-web.onrender.com",
   "backends": [
     {
       "id": "squad-7",
       "squad": 7,
       "module": "Gestión Operativa de Proyectos e Implementaciones",
-      "baseUrl": "https://squad-7.example.com",
+      "baseUrl": "https://two026-2c-tpg-squad-7.onrender.com/",
       "healthPath": "/api/health",
       "docsPath": "/docs",
       "openapiPath": "/v3/api-docs"
@@ -15,8 +15,8 @@
     {
       "id": "squad-9",
       "squad": 9,
-      "module": "Catálogo de Productos",
-      "baseUrl": "https://squad-9.example.com",
+      "module": "Productos",
+      "baseUrl": "https://productos-psa.onrender.com",
       "healthPath": "/api/health",
       "docsPath": "/docs",
       "openapiPath": "/v3/api-docs"

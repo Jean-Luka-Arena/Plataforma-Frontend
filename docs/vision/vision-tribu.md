@@ -10,7 +10,7 @@ PSA gestiona hoy sus pilares operativos con canales e informes informales y con 
 
 - **Horas y costos dispersos.** No existe una fuente única de las horas cargadas por proyecto, lo que dificulta la liquidación, los costos y la facturación, y produce sobreestimaciones optimistas y falta de previsibilidad en las fechas.
 - **Sin registro único de qué ofrece PSA.** No hay una vista consolidada de productos, versiones, fechas de release y clientes por versión; el Gerente de Productos depende de otras áreas para obtener ese dato y los cambios de fecha de release afectan la coordinación con Marketing.
-- **Pedidos de funcionalidades sin un lugar visible.** Los clientes no tienen una instancia donde otros clientes respalden un pedido con su voto, por lo que los pedidos no son comparables y los product managers priorizan sin datos objetivos.
+- **Pedidos de funcionalidades sin un lugar visible.** Los clientes no tienen una instancia donde los usuarios de los clientes respalden un pedido con su voto, por lo que los pedidos no son comparables y el Gerente de Productos prioriza sin datos objetivos.
 
 La oportunidad es resolver estos problemas en un único producto, que además permite aplicar la estrategia *Eat Your Own Dog Food*: validar la plataforma dentro de PSA y luego comercializarla. Por eso el modelo de producto no asume a PSA como única empresa dueña de los productos.
 
@@ -18,7 +18,7 @@ Participan dos módulos, cada uno a cargo de un squad. **Gestión Operativa de P
 
 ## Resumen ejecutivo
 
-El MVP de la Plataforma PSA permite a las áreas operativas y de Productos de PSA, y a sus clientes, imputar horas por empleado en proyectos a los que están asignados y consultar horas y costos acumulados, planificar las tareas de cada implementación, mantener un catálogo único de productos, versiones y clientes por versión, y publicar y votar ideas de funcionalidad para priorizar con datos objetivos. Lo usan empleados, Gerencia de Operaciones, Gerencia de Implementaciones, Product Managers, Gerencia de Productos, Gerencia de Marketing y Clientes.
+El MVP de la Plataforma PSA permite a las áreas operativas y de Productos de PSA, y a sus clientes, imputar horas por empleado en proyectos a los que están asignados y consultar horas y costos acumulados, planificar las tareas de cada implementación, mantener un catálogo único de productos, versiones y clientes por versión, y publicar y votar ideas de funcionalidad para priorizar con datos objetivos. Lo usan empleados, Gerencia de Operaciones, Gerencia de Implementaciones, Gerencia de Productos, Gerencia de Marketing y Clientes.
 
 Los dos backends forman parte del mismo producto porque comparten el dominio: una implementación se hace sobre un producto del catálogo para un cliente, y las decisiones de Operaciones, Productos y Marketing dependen de los mismos datos. El recorte de la versión inicial es un backlog de 21 historias de usuario, de las cuales se priorizan seis para el primer corte demostrable: horas y costos de proyectos (HU-04 y HU-05), alta de productos y versiones (HU-10 y HU-11) y el circuito mínimo del portal de ideas (HU-18 y HU-19).
 
@@ -62,12 +62,12 @@ Los dos backends forman parte del mismo producto porque comparten el dominio: un
 
 - La tribu puede mostrar una única experiencia de usuario.
 - Todos los backends responden desde URLs públicas.
-- Al menos un recorrido de negocio integrado usa los módulos participantes: un Product Manager da de alta un producto y una versión, y el Gerente de Implementaciones consulta el reporte de implementaciones por producto.
+- Al menos un recorrido de negocio integrado usa los módulos participantes: el Gerente de Productos da de alta un producto y una versión, y el Gerente de Operaciones registra un proyecto de implementación sobre esa versión (HU-10, HU-11 y HU-06).
 - El frontend consume las APIs sin problemas de CORS.
 - La demo se puede reproducir con un smoke test simple.
 - Las horas trabajadas se registran solo en proyectos activos a los que el empleado está asignado y se pueden consultar consolidadas con sus costos (HU-04 y HU-05).
 - Productos y Marketing comparten una visión unificada del catálogo, las versiones y las fechas de release, y el Gerente de Productos consulta los clientes de cada versión sin pedir el dato a otra área.
-- Un Cliente publica una idea y otro cliente la vota, y el sistema rechaza el voto duplicado del mismo cliente sobre la misma idea (HU-18 y HU-19).
+- Un Cliente publica una idea y un usuario de un cliente la vota, y el sistema rechaza el voto duplicado del mismo usuario sobre la misma idea (HU-18 y HU-19).
 - Los escenarios Gherkin de las seis historias priorizadas se ejecutan con Cucumber JVM.
 
 El frontend compartido de este repositorio es la única interfaz del producto. Ambos Squads colaboran sobre él y conservan sus backends en sus repositorios.
@@ -78,5 +78,5 @@ El frontend compartido de este repositorio es la única interfaz del producto. A
 - **Identidad de Squads (Resuelto):** La Tribu D está conformada por el Squad 7 y el Squad 9.
 - **Sistemas externos:** Revisar si el MVP necesita integrarse con algún sistema externo adicional, además de los sistemas de facturación e ingresos y egresos ya identificados.
 - **Soporte multiempresa:** Definir si el soporte multiempresa de productos debe resolverse en fases posteriores al MVP.
-- **Portal de ideas:** Confirmar si cualquier cliente puede publicar y votar ideas sin validación previa, y definir cómo se desempata entre ideas con los mismos votos.
+- **Portal de ideas:** Confirmar si los usuarios de cualquier cliente pueden publicar y votar ideas sin validación previa, y definir cómo se desempata entre ideas con los mismos votos.
 - **Tiempo real de tareas:** Definir si el tiempo real de una tarea de implementación sale de las horas imputadas.

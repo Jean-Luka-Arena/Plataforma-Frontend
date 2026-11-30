@@ -7,6 +7,11 @@ class Cliente {
   origenCaptacion [0..1]
 }
 
+class Usuario {
+  codigo {id}
+  nombre
+}
+
 class Empleado {
   legajo {id}
   nombre
@@ -70,8 +75,10 @@ Proyecto "1" -- "0..*" ImputacionHoras : recibe >
 Producto "1" -- "0..*" Version : tiene >
 Cliente "0..*" -- "0..*" Version : tiene instalada >
 Cliente "1" -- "0..*" Proyecto : solicita >
-Cliente "0..*" -- "0..*" Idea : vota >
+Usuario "0..*" -- "1" Cliente : pertenece a >
 Cliente "1" -- "0..*" Idea : propone >
+Usuario "0..*" -- "0..*" Idea : vota >
+Usuario "0..1" -- "0..*" Idea : publica >
 Idea "0..*" -- "1" Producto : aplica >
 Tarea "0..*" -- "1" Empleado : asignada a >
 Tarea "0..*" -- "1" Proyecto : pertenece >
