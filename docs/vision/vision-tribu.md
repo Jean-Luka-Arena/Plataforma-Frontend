@@ -10,7 +10,7 @@ PSA gestiona hoy sus pilares operativos con canales e informes informales y con 
 
 - **Horas y costos dispersos.** No existe una fuente única de las horas cargadas por proyecto, lo que dificulta la liquidación, los costos y la facturación, y produce sobreestimaciones optimistas y falta de previsibilidad en las fechas.
 - **Sin registro único de qué ofrece PSA.** No hay una vista consolidada de productos, versiones, fechas de release y clientes por versión; el Gerente de Productos depende de otras áreas para obtener ese dato y los cambios de fecha de release afectan la coordinación con Marketing.
-- **Pedidos de funcionalidades sin un lugar visible.** Los clientes no tienen una instancia donde otros clientes respalden un pedido con su voto, por lo que los pedidos no son comparables y el Gerente de Productos prioriza sin datos objetivos.
+- **Pedidos de funcionalidades sin un lugar visible.** Los clientes no tienen una instancia donde los usuarios de los clientes respalden un pedido con su voto, por lo que los pedidos no son comparables y el Gerente de Productos prioriza sin datos objetivos.
 
 La oportunidad es resolver estos problemas en un único producto, que además permite aplicar la estrategia *Eat Your Own Dog Food*: validar la plataforma dentro de PSA y luego comercializarla. Por eso el modelo de producto no asume a PSA como única empresa dueña de los productos.
 
@@ -67,7 +67,7 @@ Los dos backends forman parte del mismo producto porque comparten el dominio: un
 - La demo se puede reproducir con un smoke test simple.
 - Las horas trabajadas se registran solo en proyectos activos a los que el empleado está asignado y se pueden consultar consolidadas con sus costos (HU-04 y HU-05).
 - Productos y Marketing comparten una visión unificada del catálogo, las versiones y las fechas de release, y el Gerente de Productos consulta los clientes de cada versión sin pedir el dato a otra área.
-- Un Cliente publica una idea y otro cliente la vota, y el sistema rechaza el voto duplicado del mismo cliente sobre la misma idea (HU-18 y HU-19).
+- Un Cliente publica una idea y un usuario de un cliente la vota, y el sistema rechaza el voto duplicado del mismo usuario sobre la misma idea (HU-18 y HU-19).
 - Los escenarios Gherkin de las seis historias priorizadas se ejecutan con Cucumber JVM.
 
 El frontend compartido de este repositorio es la única interfaz del producto. Ambos Squads colaboran sobre él y conservan sus backends en sus repositorios.
@@ -78,5 +78,5 @@ El frontend compartido de este repositorio es la única interfaz del producto. A
 - **Identidad de Squads (Resuelto):** La Tribu D está conformada por el Squad 7 y el Squad 9.
 - **Sistemas externos:** Revisar si el MVP necesita integrarse con algún sistema externo adicional, además de los sistemas de facturación e ingresos y egresos ya identificados.
 - **Soporte multiempresa:** Definir si el soporte multiempresa de productos debe resolverse en fases posteriores al MVP.
-- **Portal de ideas:** Confirmar si cualquier cliente puede publicar y votar ideas sin validación previa, y definir cómo se desempata entre ideas con los mismos votos.
+- **Portal de ideas:** Confirmar si los usuarios de cualquier cliente pueden publicar y votar ideas sin validación previa, y definir cómo se desempata entre ideas con los mismos votos.
 - **Tiempo real de tareas:** Definir si el tiempo real de una tarea de implementación sale de las horas imputadas.

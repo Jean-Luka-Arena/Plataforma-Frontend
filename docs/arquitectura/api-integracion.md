@@ -42,7 +42,7 @@ Las operaciones previstas son:
 3. El Gerente de Productos registra un producto en el catálogo (HU-10, Squad 9).
 4. El Gerente de Productos registra una versión asociada al producto (HU-11, Squad 9).
 5. Un cliente publica una idea de funcionalidad (HU-18, Squad 9).
-6. Otro cliente vota una idea publicada (HU-19, Squad 9).
+6. Un usuario de un cliente vota una idea publicada (HU-19, Squad 9).
 
 Estas operaciones representan las capacidades priorizadas, no una secuencia técnica obligatoria ni una única transacción. El frontend deberá ofrecer una experiencia integrada y mostrar los resultados o errores de forma comprensible.
 

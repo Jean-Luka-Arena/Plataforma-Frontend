@@ -25,7 +25,7 @@ El MVP consensuado para la plataforma integrada abarca exactamente 21 historias 
 | **HU-16** | Como Gerente de Marketing, quiero consultar las versiones de un producto con su fecha de release programada, para planificar mis actividades de difusión. | RF-12, Minuta Marketing 2026-09-24; Minuta Productos 2026-09-24 | Catálogo de productos | 9 |
 | **HU-17** | Como Gerente de Marketing, quiero registrar el canal de captación por el que llegó cada cliente al darlo de alta, para conocer por qué canales llegan los clientes a PSA. | RF-10, Minuta Marketing 2026-09-24 | Gestión de clientes | 7 |
 | **HU-18** | Como Cliente, quiero publicar una idea de funcionalidad en el portal, para que PSA conozca lo que necesito. | RF-01, HD-01, Minuta Productos 2026-09-24 | Portal de ideas | 9 |
-| **HU-19** | Como Cliente, quiero votar una idea publicada por otro cliente en el portal, para respaldar los pedidos que también me sirven a mí. | RF-02, HD-01, Minuta Productos 2026-09-24 | Portal de ideas | 9 |
+| **HU-19** | Como Usuario de un Cliente, quiero votar una idea publicada en el portal, para respaldar los pedidos que también me sirven a mí. | RF-02, RN-03, HD-01, Minuta Productos 2026-09-24; Minuta Productos 2026-10-22 | Portal de ideas | 9 |
 | **HU-20** | Como Gerente de Productos, quiero consultar las dos ideas con más votos de cada cuatrimestre, para priorizar con datos objetivos. | RF-03, RN-01, HD-01, Minuta Productos 2026-09-24 | Portal de ideas | 9 |
 | **HU-21** | Como Gerente de Productos, quiero elaborar el informe cuatrimestral de ideas con la respuesta formal a cada idea evaluada, para dejar registrada la decisión sobre cada pedido. | RF-04, RN-01, HD-01, Minuta Productos 2026-09-24 | Portal de ideas | 9 |
 | **HU-23** | Como Gerente de Implementaciones, quiero modificar una tarea de una implementación (responsable, tiempo estimado o tiempo real), para mantener actualizado el estimado vs real. | RF-14, Minuta Product Owner 2026-10-15 | Gestión de implementaciones | 7 |
@@ -45,7 +45,7 @@ Se seleccionaron **6 historias clave** (3 por eje funcional) para conformar el p
 | **HU-10** | Squad 9 | Punto de entrada del catálogo; sin productos registrados no hay versiones ni proyectos de implementación vinculables. | `src/test/resources/features/HU-10.feature` (Squad 9) |
 | **HU-11** | Squad 9 | Completa el circuito base del catálogo y habilita la trazabilidad del ciclo de vida y deprecación de versiones (RN-02). | `src/test/resources/features/HU-11.feature` (Squad 9) |
 | **HU-18** | Squad 9 | Punto de entrada del portal de ideas; permite canalizar pedidos formales de clientes sobre productos del catálogo. | `src/test/resources/features/HU-18.feature` (Squad 9) |
-| **HU-19** | Squad 9 | Completa el circuito del portal y fundamenta la priorización comunitaria mediante votos únicos por cliente (RN-01). | `src/test/resources/features/HU-19.feature` (Squad 9) |
+| **HU-19** | Squad 9 | Completa el circuito del portal y fundamenta la priorización comunitaria mediante votos únicos por usuario (RN-03). | `src/test/resources/features/HU-19.feature` (Squad 9) |
 
 ---
 
