@@ -37,7 +37,7 @@ El modelo se articula alrededor de dos grandes ejes operativos conectados a trav
 | --- | --- | --- | --- |
 | `Cliente` (entidad maestro y `origenCaptacion`) | Gestión de Clientes / CRM | Squad 7 | Expone catálogo de clientes (`codigo`, `razonSocial`) consumido por Proyectos, Catálogo e Ideas. |
 | `Producto` y `Version` (`Producto 1 -- 0..* Version`) | Catálogo de Productos | Squad 9 | Fuente única de productos y versiones vigentes; consumido por Implementaciones (`Proyecto -- Producto`) e Ideas (`Idea -- Producto`). |
-| `Cliente 0..* -- 0..* Version` (tiene instalada) | Catálogo de Productos | Squad 9 | Asociación administrada por Product Manager (HU-14, HU-15) vinculando IDs de Cliente y Versión. |
+| `Cliente 0..* -- 0..* Version` (tiene instalada) | Catálogo de Productos | Squad 9 | Asociación administrada por el Gerente de Productos (HU-14, HU-15) vinculando IDs de Cliente y Versión. |
 | `Proyecto`, `Tarea` e `ImputacionHoras` | Proyectos e Implementaciones | Squad 7 | Gestiona asignaciones de `Empleado`, planificación de tareas (HU-08) y cálculo de `/horasAcumuladas` y `/costoAcumulado` (HU-04, HU-05). |
 | `Proyecto 0..* -- 1 Producto` (implementa) | Proyectos e Implementaciones | Squad 7 | Referencia por `codigo` de Producto para emitir el reporte de implementaciones por producto (HU-09). |
 | `Idea` y votaciones (`Cliente -- Idea`) | Portal de Ideas | Squad 9 | Registra autoría (`propone`), apoyos (`vota`) evitando votos duplicados del mismo cliente y gestiona el cierre cuatrimestral (HU-18 a HU-21, HU-25). |

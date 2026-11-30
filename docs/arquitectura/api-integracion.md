@@ -39,8 +39,8 @@ Las operaciones previstas son:
 
 1. Un empleado asignado imputa las horas trabajadas en un proyecto (HU-04, Squad 7).
 2. El Gerente de Operaciones consulta el resumen de horas y costos de un proyecto (HU-05, Squad 7).
-3. Un Product Manager registra un producto en el catálogo (HU-10, Squad 9).
-4. El Product Manager registra una versión asociada al producto (HU-11, Squad 9).
+3. El Gerente de Productos registra un producto en el catálogo (HU-10, Squad 9).
+4. El Gerente de Productos registra una versión asociada al producto (HU-11, Squad 9).
 5. Un cliente publica una idea de funcionalidad (HU-18, Squad 9).
 6. Otro cliente vota una idea publicada (HU-19, Squad 9).
 
