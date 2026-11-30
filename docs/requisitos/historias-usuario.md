@@ -42,10 +42,12 @@ Se seleccionaron **6 historias clave** (3 por eje funcional) para conformar el p
 | :---: | :---: | --- | --- |
 | **HU-04** | Squad 7 | Necesidad crítica de registrar y unificar las horas cargadas por empleado y proyecto para costos y facturación. | `src/test/resources/features/HU-04.feature` (Squad 7) |
 | **HU-05** | Squad 7 | Resuelve la falta de previsibilidad y permite detectar desvíos de costos acumulados sin intermediación informal. | `src/test/resources/features/HU-05.feature` (Squad 7) |
-| **HU-10** | Squad 9 | Punto de entrada del catálogo; sin productos registrados no hay versiones ni proyectos de implementación vinculables. | `src/test/resources/features/HU-10.feature` (Squad 9) |
-| **HU-11** | Squad 9 | Completa el circuito base del catálogo y habilita la trazabilidad del ciclo de vida y deprecación de versiones (RN-02). | `src/test/resources/features/HU-11.feature` (Squad 9) |
-| **HU-18** | Squad 9 | Punto de entrada del portal de ideas; permite canalizar pedidos formales de clientes sobre productos del catálogo. | `src/test/resources/features/HU-18.feature` (Squad 9) |
-| **HU-19** | Squad 9 | Completa el circuito del portal y fundamenta la priorización comunitaria mediante votos únicos por usuario (RN-03). | `src/test/resources/features/HU-19.feature` (Squad 9) |
+| **HU-10** | Squad 9 | Punto de entrada del catálogo; sin productos registrados no hay versiones ni proyectos de implementación vinculables. | `src/test/resources/features/HU-05.feature` (Squad 9, donde es la HU-05) |
+| **HU-11** | Squad 9 | Completa el circuito base del catálogo y habilita la trazabilidad del ciclo de vida y deprecación de versiones (RN-02). | `src/test/resources/features/HU-06.feature` (Squad 9, donde es la HU-06) |
+| **HU-18** | Squad 9 | Punto de entrada del portal de ideas; permite canalizar pedidos formales de clientes sobre productos del catálogo. | `src/test/resources/features/HU-01.feature` (Squad 9, donde es la HU-01) |
+| **HU-19** | Squad 9 | Completa el circuito del portal y fundamenta la priorización comunitaria mediante votos únicos por usuario (RN-03). | `src/test/resources/features/HU-02.feature` (Squad 9, donde es la HU-02) |
+
+El Squad 9 numera las historias según su propio backlog. Por eso las HU-10, HU-11, HU-18 y HU-19 de la tribu corresponden, respectivamente, a las HU-05, HU-06, HU-01 y HU-02 del Squad 9, y los archivos `.feature` llevan la numeración del Squad.
 
 ---
 
