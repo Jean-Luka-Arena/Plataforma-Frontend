@@ -194,6 +194,11 @@ test("@proyectos permite bloquear, reanudar, editar fechas, finalizar y cancelar
     await page.getByTestId("guardar-fechas-proyecto").click();
     await expect(filaImp2).toContainText("2026-12-20");
 
+    await page.locator('[data-editar-fechas-proyecto="IMP-002"]').click();
+    await page.getByTestId("input-editar-proyecto-fin").fill("");
+    await page.getByTestId("guardar-fechas-proyecto").click();
+    await expect(filaImp2).not.toContainText("Fin aprox.");
+
     await page.locator('[data-finalizar-proyecto="IMP-002"]').click();
     await expect(filaImp2).toContainText("Finalizado");
     await expect(page.locator('[data-cancelar-proyecto="IMP-002"]')).toHaveCount(0);
@@ -206,6 +211,7 @@ test("@proyectos permite bloquear, reanudar, editar fechas, finalizar y cancelar
       { codigo: "IMP-002", method: "PATCH", body: { estado: "bloqueado" } },
       { codigo: "IMP-002", method: "PATCH", body: { estado: "en proceso" } },
       { codigo: "IMP-002", method: "PATCH", body: { fechaInicio: "2026-10-01", fechaFin: "2026-12-20" } },
+      { codigo: "IMP-002", method: "PATCH", body: { fechaInicio: "2026-10-01", fechaFin: null } },
       { codigo: "IMP-002", method: "PATCH", body: { estado: "finalizado" } },
       { codigo: "IMP-001", method: "DELETE" },
     ]);
