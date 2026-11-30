@@ -65,25 +65,36 @@ Esta prueba verifica la estructura y los controles previstos en el frontend. No 
 
 ## 6. Recorrido de integración
 
-El recorrido de negocio previsto debe conectar las responsabilidades de ambos squads:
+El recorrido de negocio conecta las responsabilidades de ambos squads:
 
-1. El usuario consulta el catálogo de productos del Squad 9.
-2. El usuario crea o selecciona un producto y su versión, según las funcionalidades disponibles.
-3. El usuario accede a las funcionalidades de gestión operativa del Squad 7.
-4. El usuario consulta la información de implementación asociada al producto, si el contrato de integración lo permite.
+1. El usuario consulta el catálogo de productos y el portal de ideas del Squad 9.
+2. El usuario consulta los empleados en el módulo del Squad 7.
+3. El usuario registra un proyecto de implementación en el Squad 7, vinculando un cliente con una versión de producto del Squad 9.
+4. El usuario consulta los proyectos, gestiona sus tareas e imputa horas en el Squad 7.
 
-Los pasos que dependan de funcionalidades o endpoints todavía no implementados deben considerarse pendientes de validación. El recorrido detallado se mantiene en `docs/integracion/recorrido-mvp.md`.
+El recorrido detallado se mantiene en `docs/integracion/recorrido-mvp.md`.
 
-## 7. Pendientes
+## 7. Estado y mantenimiento de la integración
 
-Antes de considerar completa la integración, se debe:
+Las URLs públicas están configuradas en `config.json`:
 
-- Confirmar las URLs públicas de los backends de ambos squads.
-- Validar los contratos HTTP/JSON con los equipos responsables.
-- Confirmar la configuración de CORS.
-- Actualizar `config.json` con los datos reales acordados.
-- Ejecutar las pruebas E2E correspondientes al recorrido de negocio.
-- Registrar los resultados y los problemas encontrados.
+- Frontend: `https://psa-web.onrender.com`.
+- Backend del Squad 7: `https://two026-2c-tpg-squad-7.onrender.com`.
+- Backend del Squad 9: `https://productos-psa.onrender.com`.
+
+Ambos backends permiten por CORS el origen del frontend publicado (comprobado el 29/11/2026). Las pruebas E2E del recorrido se ejecutaron contra ese frontend el 28/11/2026; los resultados están en `entregas/integracion-02.md`.
+
+Después de cada despliegue del frontend o de un backend, ejecutar desde la raíz del repositorio:
+
+```bash
+python3 scripts/smoke_mvp.py
+TRIBU_FRONTEND_URL=https://psa-web.onrender.com npm run test:e2e:mvp
+TRIBU_FRONTEND_URL=https://psa-web.onrender.com npm run test:e2e:squad7
+```
+
+El smoke comprueba la disponibilidad y el CORS de las consultas de health, pero no prueba el recorrido de negocio. Las pruebas E2E crean y modifican datos reales.
+
+Si cambia el dominio del frontend, hay que actualizar `config.json` y el CORS de ambos backends.
 
 ## 8. Documentación relacionada
 
