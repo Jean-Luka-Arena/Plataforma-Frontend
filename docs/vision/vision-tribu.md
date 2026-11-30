@@ -62,7 +62,7 @@ Los dos backends forman parte del mismo producto porque comparten el dominio: un
 
 - La tribu puede mostrar una única experiencia de usuario.
 - Todos los backends responden desde URLs públicas.
-- Al menos un recorrido de negocio integrado usa los módulos participantes: el Gerente de Productos da de alta un producto y una versión, y el Gerente de Implementaciones consulta el reporte de implementaciones por producto.
+- Al menos un recorrido de negocio integrado usa los módulos participantes: el Gerente de Productos da de alta un producto y una versión, y el Gerente de Operaciones registra un proyecto de implementación sobre esa versión (HU-10, HU-11 y HU-06).
 - El frontend consume las APIs sin problemas de CORS.
 - La demo se puede reproducir con un smoke test simple.
 - Las horas trabajadas se registran solo en proyectos activos a los que el empleado está asignado y se pueden consultar consolidadas con sus costos (HU-04 y HU-05).
