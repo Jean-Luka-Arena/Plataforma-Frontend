@@ -43,11 +43,9 @@ El alcance de la demo comprende crear un proyecto vinculando cliente y versión,
 - La demo depende de que los backends públicos de los Squads 7 y 9 respondan; ante fallos las vistas muestran un mensaje comprensible y permiten reintentar (cobertura en `empleados.spec.js` y `pedir-proyecto.spec.js`).
 - El smoke valida `Access-Control-Allow-Origin` contra `frontendUrl` (`scripts/smoke_mvp.py:90-92`): cambiar el dominio del deploy exige revisar CORS en ambos backends.
 - Los E2E crean y modifican datos reales (proyectos, tareas, horas y votos) y esperan códigos concretos como `IMP-001`/`TAR-001`; repetirlos depende del estado de la base desplegada.
-- `docs/arquitectura/c4-contenedores.md:48-49` y `docs/operacion/guia-tribu.md:77-86` todavía describen URLs y CORS como pendientes; quedaron desactualizados frente a esta entrega.
 
 ## Proximos pasos
 
 - Repetir smoke y E2E después de cada deploy del frontend o de los backends y actualizar la evidencia de esta entrega.
-- Alinear `docs/arquitectura/c4-contenedores.md:48-49` y `docs/operacion/guia-tribu.md:77-86` con las URLs y el CORS ya verificados.
 - Confirmar con los Squads 7 y 9 la estabilidad de los contratos usados por el recorrido, en especial la vinculación cliente-versión y los votos del portal de ideas.
 - Preparar el guion de la demo siguiendo el orden verificado: catálogo e ideas → empleados → proyecto → tareas.
