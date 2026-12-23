@@ -1,54 +1,63 @@
-# FIUBA IS1 2026 2C - TPG Tribu
+# Plataforma PSA — Frontend Integrado (Tribu D)
 
-Este repositorio es el espacio de trabajo de una tribu compuesta por los squads que indique la planilla del curso. Los squads mantienen sus propios backends; este repo concentra el frontend web, el recorrido funcional integrado y la documentación del MVP.
+![Status](https://img.shields.io/badge/Estado-En%20desarrollo-blue)
+![Deploy](https://img.shields.io/badge/Deploy-Render-46E3B7?logo=render&logoColor=white)
 
-## Entregables de tribu
+Interfaz web unificada desarrollada como parte de un trabajo práctico de **Ingeniería de Software**. El objetivo del proyecto fue que dos *squads* distintos construyeran de forma independiente el backend de su módulo de dominio, para luego integrar y consumir ambos servicios desde un único frontend compartido.
 
-- Visión integrada y MVP.
-- Modelo de dominio.
-- MVP integrado y funcionando en un ambiente similar a producción.
-- Demo MVP.
+## Demo en vivo
 
-## Estructura
+Podés probar la aplicación desplegada acá:
 
-- `AGENTS.md`: reglas fijas de trabajo dentro del repositorio.
-- `iteraciones/`: objetivos y criterios de cada corte de integración.
-- `entregas/`: manifiestos formales de cada entrega.
-- `docs/vision/`: visión integrada de la tribu.
-- `docs/analisis/`: modelo de dominio y contexto conceptual.
-- `docs/arquitectura/`: contenedores e integración entre el frontend y los backends asignados.
-- Cada backend puede exponer Swagger UI en `/docs` y el spec en `/v3/api-docs` (`/swagger-ui.html` queda como alias de compatibilidad).
-- `docs/integracion/recorrido-mvp.md`: contrato del recorrido integrado y trazabilidad con el frontend.
-- `docs/operacion/`: procedimientos de configuración, verificación, despliegue y demo.
-- `docs/analisis/modelo-dominio-template.md` y `docs/analisis/modelo-dominio-template.puml`: guía narrativa y scaffold PlantUML del modelo de dominio.
-- Frontend único compartido: aplicación raíz y archivos de configuración.
-- `tests/e2e/`: pruebas Playwright de estructura y recorrido del MVP.
-- `scripts/`: preflights, servidor local y herramientas de diagnóstico.
-- `.github/workflows/`: validaciones automáticas del repo.
+* **Frontend (Static Site):** [https://psa-web-vula.onrender.com](https://psa-web-vula.onrender.com)
 
-## Como se trabaja
+> **Nota sobre el tiempo de carga inicial:** Los backends están alojados en el plan gratuito de Render, por lo que entran en reposo tras 15 minutos sin tráfico. Si la primera consulta tarda entre 50 y 60 segundos en responder, es simplemente el servicio "despertando".
 
-1. Acordar el MVP completo y el aporte de cada Squad.
-2. Construir en este repositorio el único frontend del producto; los backends quedan en los repositorios Squad.
-3. Derivar los templates a archivos vivos y completar `docs/integracion/recorrido-mvp.md`.
-4. Configurar `config.json` según `config.schema.json` con una entrada por backend asignado.
-   `config.example.json` ilustra el caso de Tribu F con un único backend; reemplazá la asignación y las URLs antes de publicar.
-5. Ejecutar los preflights y las pruebas Playwright del corte.
+---
 
-## Desarrollo local
+## El problema y cómo lo soluciona este proyecto
 
-- `bash scripts/dev-server.sh`: levanta el frontend solo, sin proxys ni dependencias externas.
-- `bash scripts/dev-integration.sh`: levanta el frontend y publica los backends asignados bajo un mismo origin para probar Swagger UI y `Try it out` sin pelear con CORS.
-- `npm run test:e2e:estructura`: valida navegación, rutas y controles del frontend.
-- `npm run test:e2e:mvp`: valida el recorrido de negocio contra el entorno desplegado.
-- `bash scripts/smoke-mvp.sh`: diagnostica disponibilidad de frontend y backends; no reemplaza el E2E.
+### ¿De dónde surge el problema?
+En organizaciones de software como PSA, las áreas de **Productos** e **Implementaciones** suelen trabajar de forma fragmentada: las ideas de nuevas funcionalidades, los catálogos de versiones y la ejecución operativa de los proyectos terminan dispersos en distintas herramientas o planillas sin trazabilidad. Esto dificulta saber qué productos y versiones existen, qué piden los usuarios y cómo se vincula eso con los proyectos, tareas y empleados que llevan adelante las implementaciones.
 
-## Verificacion rapida
+### ¿Cómo lo soluciona la Plataforma PSA?
+Este proyecto propone un **ecosistema modular y desacoplado** que centraliza la operación en una sola interfaz web, manteniendo la independencia de cada dominio:
 
-- `bash scripts/preflight-integracion-01.sh`
-- `bash scripts/preflight-integracion-02.sh`
-- `npm ci` antes de ejecutar preflights locales que corren Playwright.
+* **Catálogo y evolución de productos centralizados (Squad 9):** Permite dar de alta productos y sus versiones, además de ofrecer un *Portal de Ideas* donde se pueden buscar, votar y publicar sugerencias de funcionalidades para priorizar con criterio.
+* **Gestión operativa estructurada (Squad 7):** Ordena el ciclo de vida de los proyectos de implementación, sus tareas y la asignación de empleados, asegurando integridad en los datos.
+* **Experiencia unificada para el usuario:** Al consumir ambos backends desde un mismo frontend configurable (`config.json`), se elimina la fricción de saltar entre sistemas aislados y se deja la puerta abierta a sumar nuevos módulos sin reescribir lo que ya funciona.
 
-## Idea tecnica
+---
 
-El frontend es el producto compartido de la Tribu. La tecnología queda a decisión del equipo; se mantienen los comandos y selectores de Playwright del repositorio. El panel de health es auxiliar y no constituye el MVP.
+## Arquitectura y división de Squads
+
+El sistema sigue una arquitectura desacoplada donde el frontend estático consume las APIs REST de ambos microservicios configuradas dinámicamente mediante `config.json`.
+
+| Módulo | Squad | Responsabilidad | Backend en Render | Health Check |
+| :--- | :--- | :--- | :--- | :--- |
+| **Productos** | **Squad 9** *(integrado por mí)* | Catálogo de productos, versiones y portal de ideas. | `https://productos-backend-u4gs.onrender.com` | `/api/health` |
+| **Gestión Operativa de Proyectos e Implementaciones** | **Squad 7** | Gestión de proyectos, tareas, empleados y ciclo de vida de implementaciones. | `https://implementaciones-backend.onrender.com` | `/api/health` |
+
+---
+
+## Stack tecnológico
+
+* **Frontend:** HTML5, CSS3, JavaScript (Vanilla), servido como sitio estático.
+* **Backends:** Java 21, Spring Boot, Gradle, PostgreSQL y migraciones con Flyway.
+* **Infraestructura (Free Tier):**
+  * **Base de datos:** Neon (PostgreSQL serverless).
+  * **Hosting (Backends y Frontend):** Render.
+* **Pruebas:** Playwright (tests E2E en el repositorio del frontend).
+
+---
+
+## Estructura principal del proyecto
+
+```text
+├── index.html          # Estructura principal de la aplicación
+├── app.js              # Lógica de interfaz y consumo de APIs
+├── styles.css          # Estilos de la plataforma
+├── config.json         # Configuración de URLs de los backends
+├── config.example.json # Plantilla de configuración
+├── assets/             # Logos y favicon
+└── tests/e2e/          # Pruebas end-to-end con Playwright
