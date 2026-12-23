@@ -7,7 +7,7 @@
       "id": "squad-7",
       "squad": 7,
       "module": "Gestión Operativa de Proyectos e Implementaciones",
-      "baseUrl": "https://two026-2c-tpg-squad-7.onrender.com/",
+      "baseUrl": "https://implementaciones-backend.onrender.com",
       "healthPath": "/api/health",
       "docsPath": "/docs",
       "openapiPath": "/v3/api-docs"
@@ -16,7 +16,7 @@
       "id": "squad-9",
       "squad": 9,
       "module": "Productos",
-      "baseUrl": "https://productos-psa.onrender.com",
+      "baseUrl": "https://productos-backend-u4gs.onrender.com",
       "healthPath": "/api/health",
       "docsPath": "/docs",
       "openapiPath": "/v3/api-docs"
