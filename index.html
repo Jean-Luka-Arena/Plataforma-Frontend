@@ -8,7 +8,7 @@
     <link rel="icon" type="image/svg+xml" href="./assets/logo_psa_compact.svg" />
     <link rel="stylesheet" href="./styles.css" />
     <script>
-      const espacios = ["portal-ideas", "publicar-idea", "pedir-proyecto", "proyectos", "tareas", "alta-tarea", "empleados", "catalogo", "alta-catalogo"];
+      const espacios = ["portal-ideas", "publicar-idea", "pedir-proyecto", "proyectos", "tareas", "alta-tarea", "empleados", "catalogo", "alta-catalogo", "incidentes", "alta-incidente"];
       const espacio = new URLSearchParams(location.search).get("espacio");
       if (espacios.includes(espacio)) document.documentElement.dataset.espacio = espacio;
       try {
@@ -85,6 +85,7 @@
           <nav class="sidebar__nav" aria-label="Vistas de consulta">
             <a class="sidebar__link" href="?espacio=portal-ideas" data-view-target="portal-ideas" data-testid="nav-portal-ideas" aria-controls="portal-ideas"><svg class="sidebar__icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg><span>Portal de ideas</span></a>
             <a class="sidebar__link" href="?espacio=catalogo" data-view-target="catalogo" data-testid="nav-catalogo" aria-controls="catalogo"><svg class="sidebar__icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg><span>Catálogo de productos y versiones</span></a>
+            <a class="sidebar__link" href="?espacio=incidentes" data-view-target="incidentes" data-testid="nav-incidentes" aria-controls="incidentes"><svg class="sidebar__icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg><span>Incidentes</span></a>
             <a class="sidebar__link" href="?espacio=proyectos" data-view-target="proyectos" data-testid="nav-proyectos" aria-controls="proyectos"><svg class="sidebar__icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg><span>Proyectos</span></a>
             <a class="sidebar__link" href="?espacio=tareas" data-view-target="tareas" data-testid="nav-tareas" aria-controls="tareas"><svg class="sidebar__icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/><path d="M13 6h8"/><path d="M13 12h8"/><path d="M13 18h8"/></svg><span>Tareas</span></a>
             <a class="sidebar__link" href="?espacio=empleados" data-view-target="empleados" data-testid="nav-empleados" aria-controls="empleados"><svg class="sidebar__icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><span>Empleados</span></a>
@@ -98,6 +99,7 @@
           <nav class="sidebar__nav" aria-label="Vistas de publicación y alta">
             <a class="sidebar__link" href="?espacio=publicar-idea" data-view-target="publicar-idea" data-testid="nav-idea" aria-controls="vista-publicar-idea"><svg class="sidebar__icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.376 3.622a1 1 0 0 1 3.002 3.002L7.368 18.635a2 2 0 0 1-.855.506l-2.872.838a.5.5 0 0 1-.62-.62l.838-2.872a2 2 0 0 1 .506-.854z"/></svg><span>Publicar una idea</span></a>
             <a class="sidebar__link" href="?espacio=alta-catalogo" data-view-target="alta-catalogo" data-testid="nav-alta-catalogo" aria-controls="alta-catalogo"><svg class="sidebar__icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M8 12h8"/><path d="M12 8v8"/></svg><span>Dar de alta productos y versiones</span></a>
+            <a class="sidebar__link" href="?espacio=alta-incidente" data-view-target="alta-incidente" data-testid="nav-alta-incidente" aria-controls="alta-incidente"><svg class="sidebar__icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg><span>Registrar incidente</span></a>
             <a class="sidebar__link" href="?espacio=pedir-proyecto" data-view-target="pedir-proyecto" data-testid="nav-pedir-proyecto" aria-controls="pedir-proyecto"><svg class="sidebar__icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 10v6"/><path d="M9 13h6"/><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg><span>Pedir proyecto</span></a>
             <a class="sidebar__link" href="?espacio=alta-tarea" data-view-target="alta-tarea" data-testid="nav-alta-tarea" aria-controls="alta-tarea"><svg class="sidebar__icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg><span>Crear tarea</span></a>
           </nav>
@@ -968,6 +970,47 @@
               </div>
             </div>
           </section>
+        <section class="view space" id="incidentes" data-view="incidentes" data-testid="espacio-incidentes" aria-labelledby="incidentes-title" tabindex="-1">
+            <header class="space__header space__header--row"><div><p class="eyebrow">MESA DE AYUDA</p><h2 id="incidentes-title">Incidentes</h2><p class="space__lead">Cola priorizada por severidad y SLA.</p></div><a class="button button--outline" href="?espacio=alta-incidente">Registrar incidente</a></header>
+            <div class="panel">
+              <div class="form-grid">
+                <div class="form-field"><label class="field-label" for="filtro-estado">Estado</label><select id="filtro-estado"><option value="">Pendientes</option><option value="ABIERTO">Abierto</option><option value="EN_CURSO">En curso</option><option value="RESUELTO">Resuelto</option><option value="CERRADO">Cerrado</option></select></div>
+                <div class="form-field"><label class="field-label" for="filtro-severidad">Severidad</label><select id="filtro-severidad"><option value="">Todas</option><option value="S1">S1 · Crítica</option><option value="S2">S2 · Media</option><option value="S3">S3 · Baja</option></select></div>
+              </div>
+              <p id="estado-incidentes" class="status-banner loading" role="status" aria-live="polite" hidden></p>
+              <div id="tabla-incidentes" class="table-wrap" hidden><table aria-label="Incidentes"><thead><tr><th>#</th><th>Incidente</th><th>Severidad</th><th>Estado</th><th>Responsable</th><th>1ª respuesta</th><th>Resolución</th><th>Acción</th></tr></thead><tbody id="incidentes-body"></tbody></table></div>
+            </div>
+            <div class="panel" id="detalle-incidente" hidden>
+              <h3 id="detalle-titulo"></h3>
+              <p id="detalle-datos"></p>
+              <p id="detalle-descripcion"></p>
+              <div id="detalle-acciones"></div>
+              <form id="form-responsable" class="project-form"><div class="form-field"><label class="field-label" for="responsable">Responsable</label><select id="responsable"></select></div><div class="form-actions"><button class="button button--outline button--sm" type="submit">Asignar</button></div></form>
+              <form id="form-respuesta" class="project-form"><div class="form-field"><label class="field-label" for="respuesta">Primera respuesta</label><textarea id="respuesta" rows="3" maxlength="1000"></textarea></div><div class="form-actions"><button class="button button--outline button--sm" type="submit">Registrar respuesta</button></div></form>
+              <p id="estado-detalle" class="status-banner loading" role="status" aria-live="polite" hidden></p>
+              <h4>Historial</h4>
+              <ul id="detalle-historial"></ul>
+            </div>
+          </section>
+
+          <section class="view space" id="alta-incidente" data-view="alta-incidente" data-testid="espacio-alta-incidente" aria-labelledby="alta-incidente-title" tabindex="-1">
+            <header class="space__header space__header--row"><div><p class="eyebrow">MESA DE AYUDA</p><h2 id="alta-incidente-title">Registrar incidente</h2><p class="space__lead">Cargá el problema reportado por un cliente.</p></div><a class="button button--outline" href="?espacio=incidentes">Ver incidentes</a></header>
+            <div class="panel">
+              <form id="form-incidente" class="project-form" novalidate>
+                <div class="form-grid">
+                  <div class="form-field"><label class="field-label" for="incidente-producto">Producto *</label><select id="incidente-producto" name="productoCodigo"><option value="">Elegí un producto</option></select></div>
+                  <div class="form-field"><label class="field-label" for="incidente-version">Versión *</label><select id="incidente-version" name="versionNumero"><option value="">Elegí primero el producto</option></select></div>
+                  <div class="form-field"><label class="field-label" for="incidente-cliente">Cliente *</label><select id="incidente-cliente" name="clienteCodigo"><option value="">Elegí primero la versión</option></select></div>
+                  <div class="form-field"><label class="field-label" for="incidente-severidad">Severidad *</label><select id="incidente-severidad" name="severidad"><option value="">Elegí la severidad</option><option value="S1">S1 · Crítica</option><option value="S2">S2 · Media</option><option value="S3">S3 · Baja</option></select></div>
+                  <div class="form-field form-field--full"><label class="field-label" for="incidente-titulo">Título *</label><input id="incidente-titulo" name="titulo" maxlength="150" /></div>
+                  <div class="form-field form-field--full"><label class="field-label" for="incidente-descripcion">Descripción *</label><textarea id="incidente-descripcion" name="descripcion" rows="4" maxlength="4000"></textarea></div>
+                </div>
+                <div class="form-actions"><button class="button button--primary" type="submit">Registrar incidente</button></div>
+              </form>
+              <p id="estado-alta-incidente" class="status-banner loading" role="status" aria-live="polite" hidden></p>
+            </div>
+          </section>
+
         </main>
       </div>
 
@@ -991,5 +1034,6 @@
       }
     </script>
     <script src="./app.js" defer></script>
+    <script src="./mesa-ayuda.js" defer></script>
   </body>
 </html>

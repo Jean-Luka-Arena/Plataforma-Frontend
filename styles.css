@@ -642,6 +642,8 @@ html[data-espacio="tareas"] #tareas,
 html[data-espacio="alta-tarea"] #alta-tarea,
 html[data-espacio="empleados"] #empleados,
 html[data-espacio="catalogo"] #catalogo,
+html[data-espacio="incidentes"] #incidentes,
+html[data-espacio="alta-incidente"] #alta-incidente,
 html[data-espacio="alta-catalogo"] #alta-catalogo {
   display: block;
 }
